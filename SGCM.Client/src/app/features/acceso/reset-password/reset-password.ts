@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiErrorService } from '../../../core/http/api-error.service';
-import { IconInput } from '../../../shared/icon-input/icon-input';
 import { LoadingButton } from '../../../shared/loading-button/loading-button';
+import { PasswordField } from '../../../shared/password-field/password-field';
 import { AccountsApiService } from '../accounts-api.service';
 import { AuthShell } from '../auth-shell/auth-shell';
 import {
@@ -13,7 +13,7 @@ import {
 /** Destino del enlace del correo de recuperación: pide la contraseña nueva y la envía con el token. */
 @Component({
   selector: 'app-reset-password',
-  imports: [ReactiveFormsModule, RouterLink, AuthShell, IconInput, LoadingButton],
+  imports: [ReactiveFormsModule, RouterLink, AuthShell, LoadingButton, PasswordField],
   templateUrl: './reset-password.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

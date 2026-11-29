@@ -30,3 +30,9 @@ export interface LoginOutcome {
   readonly requiresTwoFactor: boolean;
   readonly pendingStep: PendingStep | null;
 }
+
+/** Sesión nueva que devuelven el cambio de contraseña temporal y los endpoints de completar el perfil. */
+export interface SessionResponse {
+  readonly accessToken: string;
+  readonly pendingStep: PendingStep | null;
+}

@@ -20,8 +20,24 @@ export const ACCOUNTS_API = {
   resetPassword: '/api/accounts/reset-password',
 } as const;
 
+export const PATIENT_PROFILE_API = '/api/patients/profile';
+export const DOCTOR_PROFILE_API = '/api/doctors/profile';
+
 /** Endpoints que completan el perfil y devuelven una sesión nueva. */
-export const PROFILE_COMPLETION_API = ['/api/patients/profile', '/api/doctors/profile'] as const;
+export const PROFILE_COMPLETION_API = [PATIENT_PROFILE_API, DOCTOR_PROFILE_API] as const;
+
+/** Endpoints públicos: directorio de médicos y catálogos de los filtros y formularios. */
+export const DOCTORS_API = {
+  search: '/api/doctors',
+  profile: (doctorId: number): string => `/api/doctors/${doctorId}/profile`,
+} as const;
+
+export const CATALOG_API = {
+  specialties: '/api/specialties',
+  provinces: '/api/locations/provinces',
+  municipalities: (provinceId: number): string => `/api/locations/provinces/${provinceId}/municipalities`,
+  insuranceProviders: '/api/insurance-providers',
+} as const;
 
 /** Encabezado que pide al backend guardar el refresh token en una cookie HttpOnly. */
 export const SESSION_MODE_HEADER = 'X-SGCM-Session';

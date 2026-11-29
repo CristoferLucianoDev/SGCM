@@ -8,6 +8,7 @@ import { ApiErrorService } from '../../../core/http/api-error.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import { IconInput } from '../../../shared/icon-input/icon-input';
 import { LoadingButton } from '../../../shared/loading-button/loading-button';
+import { PasswordField } from '../../../shared/password-field/password-field';
 import { AccountsApiService } from '../accounts-api.service';
 import { AuthShell } from '../auth-shell/auth-shell';
 import {
@@ -29,7 +30,7 @@ type RegisterStep = 'form' | 'sent';
  */
 @Component({
   selector: 'app-login-register',
-  imports: [ReactiveFormsModule, RouterLink, AuthShell, IconInput, LoadingButton],
+  imports: [ReactiveFormsModule, RouterLink, AuthShell, IconInput, LoadingButton, PasswordField],
   templateUrl: './login-register.html',
   styleUrl: './login-register.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -154,8 +155,8 @@ export class LoginRegisterPage {
   }
 
   private async goAfterLogin(hasPendingStep: boolean): Promise<void> {
-    const saved = this.auth.redirectUrl;
-    this.auth.redirectUrl = null;
+    // Con un paso pendiente la URL guardada se conserva: el primer acceso la usa al terminar.
+    const saved = hasPendingStep ? null : this.auth.takeRedirectUrl();
     await this.router.navigateByUrl(hasPendingStep ? '/primer-acceso' : (saved ?? '/inicio'));
   }
 

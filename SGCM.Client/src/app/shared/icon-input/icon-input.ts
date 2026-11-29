@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 /**
- * Campo de formulario de acceso: etiqueta, icono a la izquierda y, para contraseñas, botón de
- * mostrar u ocultar. El mensaje de error y la ayuda se asocian al input con aria-describedby.
+ * Campo de correo de los formularios de acceso: etiqueta e icono a la izquierda. El mensaje de
+ * error y la ayuda se asocian al input con aria-describedby. Las contraseñas usan `PasswordField`.
  */
 @Component({
   selector: 'app-icon-input',
@@ -16,7 +16,6 @@ export class IconInput {
   readonly control = input.required<FormControl<string>>();
   readonly inputId = input.required<string>();
   readonly label = input.required<string>();
-  readonly type = input<'email' | 'password'>('email');
   /** Símbolo del sprite que se dibuja a la izquierda. */
   readonly icon = input('i-mail');
   readonly autocomplete = input('off');
@@ -25,8 +24,6 @@ export class IconInput {
   /** Mensaje de error ya resuelto; `null` cuando el campo es válido o no se tocó. */
   readonly error = input<string | null>(null);
 
-  protected readonly revealed = signal(false);
-  protected readonly inputType = computed(() => (this.type() === 'password' && this.revealed() ? 'text' : this.type()));
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
     if (this.hint()) {
@@ -37,8 +34,4 @@ export class IconInput {
     }
     return ids.length > 0 ? ids.join(' ') : null;
   });
-
-  protected toggleReveal(): void {
-    this.revealed.update((value) => !value);
-  }
 }

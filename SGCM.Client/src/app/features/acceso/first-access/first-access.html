@@ -7,89 +7,209 @@
   </header>
 
   <main class="onboard-main">
-    <div class="onboard-card">
-      <aside class="onboard-aside">
-        <h2 class="onboard-aside-title">Configura tu cuenta</h2>
-        <ol class="onboard-steps">
-          @for (item of config().steps; track item[0]; let index = $index) {
-            <li [class]="item[1]" [attr.aria-current]="item[1] === 'current' ? 'step' : null">
-              <span class="dot">
-                @if (item[1] === 'done') {
-                  <svg aria-hidden="true"><use href="#t-success" /></svg>
-                } @else {
-                  {{ index + 1 }}
-                }
-              </span>
-              <span>{{ item[0] }}</span>
-            </li>
-          }
-        </ol>
-      </aside>
-
-      <section class="onboard-body">
-        <p class="onboard-count">{{ config().count }}</p>
-        <h1 class="onboard-title">{{ config().title }}</h1>
-        <p class="onboard-desc">{{ config().description }}</p>
-
-        @switch (step()) {
-          @case ('patient_profile') {
-            <form class="form-grid onboard-form no-scrollbar" (submit)="$event.preventDefault(); saveProfile('patient')">
-              <h2 class="onboard-section full">Datos personales</h2>
-              <div class="field"><label for="fp-n">Nombre</label><input class="input" id="fp-n" [value]="patient.firstName" autocomplete="given-name"></div>
-              <div class="field"><label for="fp-a">Apellido</label><input class="input" id="fp-a" [value]="patient.lastName" autocomplete="family-name"></div>
-              <div class="field"><label for="fp-f">Fecha de nacimiento</label><input class="input" id="fp-f" type="date" [max]="today" [value]="patient.birthDate"></div>
-              <div class="field"><label for="fp-t">Teléfono</label><input class="input" id="fp-t" type="tel" [value]="patient.phone" autocomplete="tel"></div>
-              <h2 class="onboard-section full">Contacto</h2>
-              <div class="field full"><label for="fp-d">Dirección</label><input class="input" id="fp-d" aria-describedby="fp-d-hint" autocomplete="street-address"><span class="hint" id="fp-d-hint">Opcional</span></div>
-              <div class="field"><label for="fp-ec">Contacto de emergencia</label><input class="input" id="fp-ec" aria-describedby="fp-ec-hint"><span class="hint" id="fp-ec-hint">Opcional</span></div>
-              <div class="field"><label for="fp-ect">Teléfono de emergencia</label><input class="input" id="fp-ect" type="tel"></div>
-              <h2 class="onboard-section full">Seguro médico</h2>
-              <div class="field">
-                <label for="fp-s">Proveedor de seguro</label>
-                <select class="input" id="fp-s" (change)="onInsurerChange($event)">
-                  @for (name of insurers; track name) { <option>{{ name }}</option> }
-                </select>
-              </div>
-              <div class="field"><label for="fp-p">Número de póliza</label><input class="input" id="fp-p" aria-describedby="fp-p-hint" [disabled]="!hasInsurer()"><span class="hint" id="fp-p-hint">Se habilita al elegir un proveedor</span></div>
-              <div class="full onboard-actions"><button class="btn" type="submit">Guardar perfil</button></div>
-            </form>
-          }
-          @case ('change_password') {
-            <form class="onboard-form onboard-narrow no-scrollbar" (submit)="$event.preventDefault(); continueToProfile()">
-              <div class="field"><label for="fc-a">Contraseña temporal</label><input class="input" id="fc-a" type="password" autocomplete="current-password"></div>
-              <div class="field"><label for="fc-n">Contraseña nueva</label><input class="input" id="fc-n" type="password" autocomplete="new-password" aria-describedby="fc-n-hint"><span class="hint" id="fc-n-hint">Al menos 8 caracteres, una mayúscula y un número.</span></div>
-              <div class="field"><label for="fc-c">Confirmar contraseña</label><input class="input" id="fc-c" type="password" autocomplete="new-password"></div>
-              <div class="onboard-actions"><button class="btn" type="submit">Continuar</button></div>
-            </form>
-          }
-          @case ('doctor_profile') {
-            <form class="form-grid onboard-form no-scrollbar" (submit)="$event.preventDefault(); saveProfile('doctor')">
-              <h2 class="onboard-section full">Datos personales</h2>
-              <div class="field"><label for="fm-n">Nombre</label><input class="input" id="fm-n" [value]="doctor.firstName"></div>
-              <div class="field"><label for="fm-a">Apellido</label><input class="input" id="fm-a" [value]="doctor.lastName"></div>
-              <div class="field"><label for="fm-l">Licencia</label><input class="input" id="fm-l" [value]="doctor.license"></div>
-              <div class="field"><label for="fm-t">Teléfono</label><input class="input" id="fm-t" type="tel" [value]="doctor.phone"></div>
-              <h2 class="onboard-section full">Consulta</h2>
-              <div class="field"><label for="fm-p">Provincia</label><select class="input" id="fm-p">@for (name of provinces; track name) { <option>{{ name }}</option> }</select></div>
-              <div class="field"><label for="fm-m">Municipio</label><select class="input" id="fm-m" aria-describedby="fm-m-hint">@for (name of municipalities; track name) { <option>{{ name }}</option> }</select><span class="hint" id="fm-m-hint">Solo los de la provincia elegida</span></div>
-              <div class="field full"><label for="fm-d">Dirección</label><input class="input" id="fm-d" [value]="doctor.address"></div>
-              <div class="field"><label for="fm-f">Tarifa de consulta (RD$)</label><input class="input" id="fm-f" type="number" min="0" [value]="doctor.fee"></div>
-              <div class="field"><label for="fm-y">Años de experiencia</label><input class="input" id="fm-y" type="number" min="0" [value]="doctor.experience"></div>
-              <div class="field full"><label for="fm-b">Biografía</label><textarea class="input" id="fm-b" [value]="doctor.bio"></textarea></div>
-              <h2 class="onboard-section full">Especialidades</h2>
-              <div class="field full">
-                <div class="chips" role="group" aria-label="Especialidades" aria-describedby="fm-s-hint">
-                  @for (item of specialties; track item.name) {
-                    <label class="chip"><input type="checkbox" [checked]="item.selected">{{ item.name }}</label>
+    @if (config(); as config) {
+      <div class="onboard-card">
+        <aside class="onboard-aside">
+          <h2 class="onboard-aside-title">Configura tu cuenta</h2>
+          <ol class="onboard-steps">
+            @for (item of config.steps; track item[0]; let index = $index) {
+              <li [class]="item[1]" [attr.aria-current]="item[1] === 'current' ? 'step' : null">
+                <span class="dot">
+                  @if (item[1] === 'done') {
+                    <svg aria-hidden="true"><use href="#t-success" /></svg>
+                  } @else {
+                    {{ index + 1 }}
                   }
+                </span>
+                <span>{{ item[0] }}</span>
+              </li>
+            }
+          </ol>
+        </aside>
+
+        <section class="onboard-body">
+          <p class="onboard-count">{{ config.count }}</p>
+          <h1 class="onboard-title">{{ config.title }}</h1>
+          <p class="onboard-desc">{{ config.description }}</p>
+
+          @switch (step()) {
+            @case ('patient_profile') {
+              <form class="form-grid onboard-form no-scrollbar" [formGroup]="patientForm" (ngSubmit)="savePatient()" novalidate>
+                @if (topError(); as message) {
+                  <div class="notice notice-error full" role="alert">{{ message }}</div>
+                }
+                @if (insurers.error()) {
+                  <div class="notice notice-error full" role="alert">
+                    No pudimos cargar los proveedores de seguro.
+                    <button class="link-btn" type="button" (click)="insurers.reload()">Reintentar</button>
+                  </div>
+                }
+                <h2 class="onboard-section full">Datos personales</h2>
+                <div class="field">
+                  <label for="fp-n">Nombre</label>
+                  <input class="input" id="fp-n" formControlName="firstName" autocomplete="given-name" maxlength="100" [class.is-invalid]="err(patientForm, 'firstName')" [attr.aria-invalid]="err(patientForm, 'firstName') ? 'true' : null" [attr.aria-describedby]="err(patientForm, 'firstName') ? 'fp-n-err' : null">
+                  @if (err(patientForm, 'firstName'); as message) { <span class="error" id="fp-n-err" role="alert">{{ message }}</span> }
                 </div>
-                <span class="hint" id="fm-s-hint">Elige al menos una</span>
-              </div>
-              <div class="full onboard-actions"><button class="btn" type="submit">Guardar perfil</button></div>
-            </form>
+                <div class="field">
+                  <label for="fp-a">Apellido</label>
+                  <input class="input" id="fp-a" formControlName="lastName" autocomplete="family-name" maxlength="100" [class.is-invalid]="err(patientForm, 'lastName')" [attr.aria-invalid]="err(patientForm, 'lastName') ? 'true' : null" [attr.aria-describedby]="err(patientForm, 'lastName') ? 'fp-a-err' : null">
+                  @if (err(patientForm, 'lastName'); as message) { <span class="error" id="fp-a-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field">
+                  <label for="fp-f">Fecha de nacimiento</label>
+                  <input class="input" id="fp-f" type="date" formControlName="birthDate" [max]="today" [class.is-invalid]="err(patientForm, 'birthDate')" [attr.aria-invalid]="err(patientForm, 'birthDate') ? 'true' : null" [attr.aria-describedby]="err(patientForm, 'birthDate') ? 'fp-f-err' : null">
+                  @if (err(patientForm, 'birthDate'); as message) { <span class="error" id="fp-f-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field">
+                  <label for="fp-t">Teléfono</label>
+                  <input class="input" id="fp-t" type="tel" formControlName="phone" autocomplete="tel" [class.is-invalid]="err(patientForm, 'phone')" [attr.aria-invalid]="err(patientForm, 'phone') ? 'true' : null" [attr.aria-describedby]="err(patientForm, 'phone') ? 'fp-t-err' : null">
+                  @if (err(patientForm, 'phone'); as message) { <span class="error" id="fp-t-err" role="alert">{{ message }}</span> }
+                </div>
+                <h2 class="onboard-section full">Contacto</h2>
+                <div class="field full">
+                  <label for="fp-d">Dirección</label>
+                  <input class="input" id="fp-d" formControlName="address" autocomplete="street-address" [class.is-invalid]="err(patientForm, 'address')" [attr.aria-invalid]="err(patientForm, 'address') ? 'true' : null" [attr.aria-describedby]="err(patientForm, 'address') ? 'fp-d-hint fp-d-err' : 'fp-d-hint'">
+                  <span class="hint" id="fp-d-hint">Opcional</span>
+                  @if (err(patientForm, 'address'); as message) { <span class="error" id="fp-d-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field">
+                  <label for="fp-ec">Contacto de emergencia</label>
+                  <input class="input" id="fp-ec" formControlName="emergencyName" [class.is-invalid]="err(patientForm, 'emergencyName')" [attr.aria-invalid]="err(patientForm, 'emergencyName') ? 'true' : null" [attr.aria-describedby]="err(patientForm, 'emergencyName') ? 'fp-ec-hint fp-ec-err' : 'fp-ec-hint'">
+                  <span class="hint" id="fp-ec-hint">Opcional</span>
+                  @if (err(patientForm, 'emergencyName'); as message) { <span class="error" id="fp-ec-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field">
+                  <label for="fp-ect">Teléfono de emergencia</label>
+                  <input class="input" id="fp-ect" type="tel" formControlName="emergencyPhone" [class.is-invalid]="err(patientForm, 'emergencyPhone')" [attr.aria-invalid]="err(patientForm, 'emergencyPhone') ? 'true' : null" [attr.aria-describedby]="err(patientForm, 'emergencyPhone') ? 'fp-ect-err' : null">
+                  @if (err(patientForm, 'emergencyPhone'); as message) { <span class="error" id="fp-ect-err" role="alert">{{ message }}</span> }
+                </div>
+                <h2 class="onboard-section full">Seguro médico</h2>
+                <div class="field">
+                  <label for="fp-s">Proveedor de seguro</label>
+                  <select class="input" id="fp-s" formControlName="insurerId" [class.is-invalid]="err(patientForm, 'insurerId')" [attr.aria-invalid]="err(patientForm, 'insurerId') ? 'true' : null" [attr.aria-describedby]="err(patientForm, 'insurerId') ? 'fp-s-err' : null">
+                    <option value="">Sin seguro</option>
+                    @for (item of insurerOptions(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+                  </select>
+                  @if (err(patientForm, 'insurerId'); as message) { <span class="error" id="fp-s-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field">
+                  <label for="fp-p">Número de póliza</label>
+                  <input class="input" id="fp-p" formControlName="policyNumber" [class.is-invalid]="err(patientForm, 'policyNumber')" [attr.aria-invalid]="err(patientForm, 'policyNumber') ? 'true' : null" [attr.aria-describedby]="err(patientForm, 'policyNumber') ? 'fp-p-hint fp-p-err' : 'fp-p-hint'">
+                  <span class="hint" id="fp-p-hint">Se habilita al elegir un proveedor</span>
+                  @if (err(patientForm, 'policyNumber'); as message) { <span class="error" id="fp-p-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="full onboard-actions">
+                  <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Guardando">Guardar perfil</button>
+                </div>
+              </form>
+            }
+            @case ('change_password') {
+              <form class="onboard-form onboard-narrow no-scrollbar" [formGroup]="passwordForm" (ngSubmit)="savePassword()" novalidate>
+                @if (topError(); as message) {
+                  <div class="notice notice-error" role="alert">{{ message }}</div>
+                }
+                <app-password-field
+                  inputId="fc-n" label="Contraseña nueva" autocomplete="new-password" [hint]="passwordHint"
+                  [control]="passwordForm.controls.newPassword" [error]="err(passwordForm, 'newPassword')"
+                />
+                <app-password-field
+                  inputId="fc-c" label="Confirmar contraseña" autocomplete="new-password"
+                  [control]="passwordForm.controls.confirm" [error]="err(passwordForm, 'confirm')"
+                />
+                <div class="onboard-actions">
+                  <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Guardando">Continuar</button>
+                </div>
+              </form>
+            }
+            @case ('doctor_profile') {
+              <form class="form-grid onboard-form no-scrollbar" [formGroup]="doctorForm" (ngSubmit)="saveDoctor()" novalidate>
+                @if (topError(); as message) {
+                  <div class="notice notice-error full" role="alert">{{ message }}</div>
+                }
+                @if (specialties.error() || provinces.error()) {
+                  <div class="notice notice-error full" role="alert">
+                    No pudimos cargar las especialidades o las provincias.
+                    <button class="link-btn" type="button" (click)="specialties.reload(); provinces.reload()">Reintentar</button>
+                  </div>
+                }
+                <h2 class="onboard-section full">Datos personales</h2>
+                <div class="field">
+                  <label for="fm-n">Nombre</label>
+                  <input class="input" id="fm-n" formControlName="firstName" autocomplete="given-name" maxlength="100" [class.is-invalid]="err(doctorForm, 'firstName')" [attr.aria-invalid]="err(doctorForm, 'firstName') ? 'true' : null" [attr.aria-describedby]="err(doctorForm, 'firstName') ? 'fm-n-err' : null">
+                  @if (err(doctorForm, 'firstName'); as message) { <span class="error" id="fm-n-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field">
+                  <label for="fm-a">Apellido</label>
+                  <input class="input" id="fm-a" formControlName="lastName" autocomplete="family-name" maxlength="100" [class.is-invalid]="err(doctorForm, 'lastName')" [attr.aria-invalid]="err(doctorForm, 'lastName') ? 'true' : null" [attr.aria-describedby]="err(doctorForm, 'lastName') ? 'fm-a-err' : null">
+                  @if (err(doctorForm, 'lastName'); as message) { <span class="error" id="fm-a-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field">
+                  <label for="fm-l">Licencia</label>
+                  <input class="input" id="fm-l" formControlName="license" maxlength="50" [class.is-invalid]="err(doctorForm, 'license')" [attr.aria-invalid]="err(doctorForm, 'license') ? 'true' : null" [attr.aria-describedby]="err(doctorForm, 'license') ? 'fm-l-err' : null">
+                  @if (err(doctorForm, 'license'); as message) { <span class="error" id="fm-l-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field">
+                  <label for="fm-t">Teléfono</label>
+                  <input class="input" id="fm-t" type="tel" formControlName="phone" autocomplete="tel" [class.is-invalid]="err(doctorForm, 'phone')" [attr.aria-invalid]="err(doctorForm, 'phone') ? 'true' : null" [attr.aria-describedby]="err(doctorForm, 'phone') ? 'fm-t-err' : null">
+                  @if (err(doctorForm, 'phone'); as message) { <span class="error" id="fm-t-err" role="alert">{{ message }}</span> }
+                </div>
+                <h2 class="onboard-section full">Consulta</h2>
+                <div class="field">
+                  <label for="fm-p">Provincia</label>
+                  <select class="input" id="fm-p" formControlName="provinceId" (change)="onProvinceChange($event)" [class.is-invalid]="err(doctorForm, 'provinceId')" [attr.aria-invalid]="err(doctorForm, 'provinceId') ? 'true' : null" [attr.aria-describedby]="err(doctorForm, 'provinceId') ? 'fm-p-err' : null">
+                    <option value="">Elige una provincia</option>
+                    @for (item of provinceOptions(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+                  </select>
+                  @if (err(doctorForm, 'provinceId'); as message) { <span class="error" id="fm-p-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field">
+                  <label for="fm-m">Municipio</label>
+                  <select class="input" id="fm-m" formControlName="municipalityId" [class.is-invalid]="err(doctorForm, 'municipalityId')" [attr.aria-invalid]="err(doctorForm, 'municipalityId') ? 'true' : null" [attr.aria-describedby]="err(doctorForm, 'municipalityId') ? 'fm-m-hint fm-m-err' : 'fm-m-hint'">
+                    <option value="">Elige un municipio</option>
+                    @for (item of municipalityOptions(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+                  </select>
+                  <span class="hint" id="fm-m-hint">Solo los de la provincia elegida</span>
+                  @if (municipalities.error()) { <span class="error" role="alert">No pudimos cargar los municipios. <button class="link-btn" type="button" (click)="municipalities.reload()">Reintentar</button></span> }
+                  @if (err(doctorForm, 'municipalityId'); as message) { <span class="error" id="fm-m-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field full">
+                  <label for="fm-d">Dirección</label>
+                  <input class="input" id="fm-d" formControlName="address" maxlength="250" autocomplete="street-address" [class.is-invalid]="err(doctorForm, 'address')" [attr.aria-invalid]="err(doctorForm, 'address') ? 'true' : null" [attr.aria-describedby]="err(doctorForm, 'address') ? 'fm-d-err' : null">
+                  @if (err(doctorForm, 'address'); as message) { <span class="error" id="fm-d-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field">
+                  <label for="fm-f">Tarifa de consulta (RD$)</label>
+                  <input class="input" id="fm-f" type="number" min="0" inputmode="decimal" formControlName="fee" [class.is-invalid]="err(doctorForm, 'fee')" [attr.aria-invalid]="err(doctorForm, 'fee') ? 'true' : null" [attr.aria-describedby]="err(doctorForm, 'fee') ? 'fm-f-err' : null">
+                  @if (err(doctorForm, 'fee'); as message) { <span class="error" id="fm-f-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field">
+                  <label for="fm-y">Años de experiencia</label>
+                  <input class="input" id="fm-y" type="number" min="0" step="1" inputmode="numeric" formControlName="years" [class.is-invalid]="err(doctorForm, 'years')" [attr.aria-invalid]="err(doctorForm, 'years') ? 'true' : null" [attr.aria-describedby]="err(doctorForm, 'years') ? 'fm-y-err' : null">
+                  @if (err(doctorForm, 'years'); as message) { <span class="error" id="fm-y-err" role="alert">{{ message }}</span> }
+                </div>
+                <div class="field full">
+                  <label for="fm-b">Biografía</label>
+                  <textarea class="input" id="fm-b" formControlName="bio" maxlength="1000" [class.is-invalid]="err(doctorForm, 'bio')" [attr.aria-invalid]="err(doctorForm, 'bio') ? 'true' : null" [attr.aria-describedby]="err(doctorForm, 'bio') ? 'fm-b-err' : null"></textarea>
+                  @if (err(doctorForm, 'bio'); as message) { <span class="error" id="fm-b-err" role="alert">{{ message }}</span> }
+                </div>
+                <h2 class="onboard-section full">Especialidades</h2>
+                <div class="field full">
+                  <div class="chips" role="group" aria-label="Especialidades" aria-describedby="fm-s-hint">
+                    @for (item of specialtyOptions(); track item.id) {
+                      <label class="chip"><input type="checkbox" [checked]="isSpecialtySelected(item.id)" (change)="toggleSpecialty(item.id)">{{ item.name }}</label>
+                    }
+                  </div>
+                  <span class="hint" id="fm-s-hint">Elige al menos una</span>
+                  @if (err(doctorForm, 'specialtyIds'); as message) { <span class="error" role="alert">{{ message }}</span> }
+                </div>
+                <div class="full onboard-actions">
+                  <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Guardando">Guardar perfil</button>
+                </div>
+              </form>
+            }
           }
-        }
-      </section>
-    </div>
+        </section>
+      </div>
+    }
   </main>
 </div>
