@@ -163,3 +163,6 @@ td strong { white-space: nowrap; }
   .icon-btn { width: 44px; }
 }
 .link-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--pine); text-decoration: underline; cursor: pointer; }
+.state { display: grid; justify-items: start; gap: .75rem; padding: 1.25rem 0; border-top: 1px solid var(--line-soft); color: var(--ink-soft); }
+.catalog .badge { margin-left: .5rem; }
+.panel > .state { padding-inline: 1.1rem; }

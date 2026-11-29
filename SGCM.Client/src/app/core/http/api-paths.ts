@@ -42,3 +42,17 @@ export const CATALOG_API = {
 /** Encabezado que pide al backend guardar el refresh token en una cookie HttpOnly. */
 export const SESSION_MODE_HEADER = 'X-SGCM-Session';
 export const SESSION_MODE_COOKIE = 'cookie';
+
+/** Administración del catálogo de especialidades (solo administrador, salvo el listado). */
+export const SPECIALTIES_API = {
+  base: CATALOG_API.specialties,
+  byId: (id: number): string => `${CATALOG_API.specialties}/${id}`,
+  activate: (id: number): string => `${CATALOG_API.specialties}/${id}/activate`,
+  deactivate: (id: number): string => `${CATALOG_API.specialties}/${id}/deactivate`,
+} as const;
+
+/** Administración de proveedores de seguros (solo administrador, salvo el listado). */
+export const INSURERS_API = {
+  base: CATALOG_API.insuranceProviders,
+  byId: (id: number): string => `${CATALOG_API.insuranceProviders}/${id}`,
+} as const;
