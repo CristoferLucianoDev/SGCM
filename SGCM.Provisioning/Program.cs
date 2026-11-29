@@ -1,9 +1,12 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using System.Text;
 using SGCM.Data.Application;
 using SGCM.Data.Application.Abstractions.Messaging;
+using SGCM.Data.Application.Identity.Commands.CreateAdministratorAccount;
 using SGCM.Data.Application.Identity.Commands.CreateDoctorAccount;
+using SGCM.Data.Domain.Common.ValueObjects;
 using SGCM.Data.Infrastructure;
 using SGCM.Data.Infrastructure.Persistence;
 using Serilog.Core;
@@ -11,13 +14,16 @@ using Serilog.Core;
 namespace SGCM.Provisioning;
 
 /// <summary>
-/// Herramienta de administración para dar de alta cuentas de médico. No se despliega con
-/// la web: la ejecuta un administrador con acceso a la cadena de conexión, que se lee de
-/// los user-secrets de SGCM.Web en desarrollo o de ConnectionStrings__SgcmDatabase.
+/// Herramienta de administración para dar de alta cuentas de médico y de administrador. No se
+/// despliega con la web: la ejecuta un administrador con acceso a la cadena de conexión, que se
+/// lee de los user-secrets (esta herramienta comparte el UserSecretsId de SGCM.Web) en desarrollo
+/// o de la variable de entorno ConnectionStrings__SgcmDatabase.
 /// </summary>
 internal static class Program
 {
     private const string CreateDoctorVerb = "crear-medico";
+    private const string CreateAdministratorVerb = "crear-administrador";
+    private const char PasswordMask = '*';
 
     private const int Success = 0;
     private const int UsageError = 1;
@@ -26,7 +32,7 @@ internal static class Program
 
     public static async Task<int> Main(string[] args)
     {
-        if (args.Length != 2 || args[0] != CreateDoctorVerb)
+        if (args.Length != 2 || (args[0] != CreateDoctorVerb && args[0] != CreateAdministratorVerb))
         {
             PrintUsage();
             return UsageError;
@@ -50,7 +56,9 @@ internal static class Program
             return ConfigurationError;
         }
 
-        return await CreateDoctorAsync(provider, args[1]);
+        return args[0] == CreateDoctorVerb
+            ? await CreateDoctorAsync(provider, args[1])
+            : await CreateAdministratorAsync(provider, args[1]);
     }
 
     private static ServiceProvider BuildServiceProvider()
@@ -95,9 +103,103 @@ internal static class Program
         return Success;
     }
 
+    private static async Task<int> CreateAdministratorAsync(ServiceProvider provider, string email)
+    {
+        // La contraseña no se acepta como argumento para que no quede en el historial de la terminal.
+        if (Console.IsInputRedirected)
+        {
+            Console.Error.WriteLine("La contraseña se escribe en una consola interactiva; no se puede leer de una entrada redirigida.");
+            return UsageError;
+        }
+
+        string password;
+        try
+        {
+            password = ReadHidden("Contraseña: ");
+            var confirmation = ReadHidden("Repite la contraseña: ");
+            if (!string.Equals(password, confirmation, StringComparison.Ordinal))
+            {
+                Console.Error.WriteLine("Las contraseñas no coinciden.");
+                return CommandFailed;
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // ReadKey exige una consola real: falla sin TTY o con la salida de error redirigida.
+            Console.Error.WriteLine("No se pudo leer la contraseña: ejecuta la herramienta en una consola interactiva.");
+            return UsageError;
+        }
+
+        try
+        {
+            await using var scope = provider.CreateAsyncScope();
+            var handler = scope.ServiceProvider
+                .GetRequiredService<ICommandHandler<CreateAdministratorAccountCommand, int>>();
+
+            var result = await handler.HandleAsync(new CreateAdministratorAccountCommand(email, password), CancellationToken.None);
+
+            if (result.IsFailure)
+            {
+                Console.Error.WriteLine($"No se creó la cuenta: {result.Error.Description} ({result.Error.Code})");
+                return CommandFailed;
+            }
+
+            // Se muestra el correo normalizado, que es el que quedó guardado.
+            var stored = Email.Create(email);
+            Console.WriteLine($"Cuenta de administrador creada: {(stored.IsSuccess ? stored.Value.Value : email)} (id {result.Value})");
+
+            return Success;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Base caída o alta simultánea con el mismo correo: salida controlada, sin volcar la pila.
+            Console.Error.WriteLine($"No se creó la cuenta: {exception.GetType().Name}. Revisa la conexión e inténtalo de nuevo.");
+            return CommandFailed;
+        }
+    }
+
+    /// <summary>
+    /// Lee una línea sin mostrarla: un asterisco por carácter, y Backspace borra el último.
+    /// </summary>
+    private static string ReadHidden(string prompt)
+    {
+        Console.Error.Write(prompt);
+        var typed = new StringBuilder();
+
+        while (true)
+        {
+            var key = Console.ReadKey(intercept: true);
+
+            if (key.Key == ConsoleKey.Enter)
+            {
+                Console.Error.WriteLine();
+                return typed.ToString();
+            }
+
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (typed.Length > 0)
+                {
+                    typed.Length--;
+                    Console.Error.Write("\b \b");
+                }
+
+                continue;
+            }
+
+            if (!char.IsControl(key.KeyChar))
+            {
+                typed.Append(key.KeyChar);
+                Console.Error.Write(PasswordMask);
+            }
+        }
+    }
+
     private static void PrintUsage()
     {
         Console.Error.WriteLine("Uso:");
         Console.Error.WriteLine($"  dotnet run --project SGCM.Provisioning -- {CreateDoctorVerb} <correo>");
+        Console.Error.WriteLine($"  dotnet run --project SGCM.Provisioning -- {CreateAdministratorVerb} <correo>");
+        Console.Error.WriteLine("  (la contraseña del administrador se pide por consola, nunca como argumento)");
     }
 }
