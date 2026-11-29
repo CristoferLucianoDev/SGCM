@@ -9,6 +9,7 @@ using SGCM.Data.Domain.Scheduling;
 using SGCM.Data.Domain.Scheduling.Appointments;
 using SGCM.Data.Domain.Scheduling.Availability;
 using SGCM.Data.Domain.Scheduling.Availability.Events;
+using SGCM.Data.Domain.Scheduling.Calendar;
 using SGCM.Test.Common.Fakes;
 using SGCM.Test.Common.Mothers;
 using Shouldly;
@@ -30,6 +31,7 @@ public sealed class RescheduleAvailabilityBlockCommandHandlerTests
     private readonly ICurrentUser _currentUser = Substitute.For<ICurrentUser>();
     private readonly IDoctorRepository _doctors = Substitute.For<IDoctorRepository>();
     private readonly IDoctorAvailabilityRepository _blocks = Substitute.For<IDoctorAvailabilityRepository>();
+    private ICalendarDayRepository _calendarDays = CalendarDayMother.Repository();
     private readonly IAffectedAppointmentsPolicy _policy = Substitute.For<IAffectedAppointmentsPolicy>();
     private readonly IAffectedAppointmentsCanceler _canceler = Substitute.For<IAffectedAppointmentsCanceler>();
     private readonly FakeDateTimeProvider _clock = new() { UtcNow = new DateTimeOffset(2027, 1, 5, 10, 0, 0, SantoDomingo) };
@@ -59,6 +61,29 @@ public sealed class RescheduleAvailabilityBlockCommandHandlerTests
         _block.EndsAt.ShouldBe(BlockStart.AddHours(8));
         _block.DomainEvents.ShouldHaveSingleItem().ShouldBeOfType<DoctorAvailabilityRescheduledEvent>()
             .RemovedRanges.ShouldBe(new[] { Range(BlockStart, BlockStart.AddHours(2)) });
+    }
+
+    [Fact]
+    public async Task No_reprograma_un_bloque_hacia_un_dia_feriado()
+    {
+        _calendarDays = CalendarDayMother.Repository(holidays: [Day]);
+
+        var result = await Handle(Command(10, 16));
+
+        result.Error.ShouldBe(DoctorAvailabilityErrors.Holiday);
+        _block.StartsAt.ShouldBe(BlockStart);
+        _block.DomainEvents.ShouldBeEmpty();
+        await _canceler.DidNotReceiveWithAnyArgs().CancelAsync(default, default!, default, default);
+    }
+
+    [Fact]
+    public async Task Un_feriado_de_otro_dia_no_impide_reprogramar_el_bloque()
+    {
+        _calendarDays = CalendarDayMother.Repository(holidays: [Day.AddDays(1)]);
+
+        var result = await Handle(Command(10, 16));
+
+        result.IsSuccess.ShouldBeTrue();
     }
 
     [Fact]
@@ -273,7 +298,7 @@ public sealed class RescheduleAvailabilityBlockCommandHandlerTests
 
     private Task<Result<RescheduledAvailabilityBlockDto>> Handle(RescheduleAvailabilityBlockCommand command) =>
         new RescheduleAvailabilityBlockCommandHandler(
-                _currentUser, _doctors, _blocks, _policy, _canceler, _clock, Calendar,
+                _currentUser, _doctors, _blocks, _calendarDays, _policy, _canceler, _clock, Calendar,
                 Options.Create(new SchedulingOptions { MinimumBlockDurationHours = 6 }))
             .HandleAsync(command, CancellationToken.None);
 

@@ -6,6 +6,7 @@ using SGCM.Data.Domain.People.Patients;
 using SGCM.Data.Domain.People.Specialties;
 using SGCM.Data.Domain.Scheduling.Appointments;
 using SGCM.Data.Domain.Scheduling.Availability;
+using SGCM.Data.Domain.Scheduling.Calendar;
 
 namespace SGCM.Data.Infrastructure.Persistence;
 
@@ -19,6 +20,7 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbC
     public DbSet<DoctorAvailabilitySeries> DoctorAvailabilitySeries => Set<DoctorAvailabilitySeries>();
     public DbSet<DoctorAvailability> DoctorAvailabilities => Set<DoctorAvailability>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
+    public DbSet<CalendarDay> CalendarDays => Set<CalendarDay>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

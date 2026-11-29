@@ -9,6 +9,14 @@ public static class UserErrors
 {
     private const string SessionInvalidDescription = "La sesión no es válida. Inicia sesión de nuevo.";
 
+    /// <summary>El proveedor externo indica que el correo no existe o no puede recibir mensajes.</summary>
+    public static readonly Error UndeliverableEmail = Error.Validation(
+        "User.UndeliverableEmail", "El correo no existe o no puede recibir mensajes. Revisa que esté bien escrito.");
+
+    /// <summary>El proveedor externo indica que el correo pertenece a un servicio temporal.</summary>
+    public static readonly Error DisposableEmail = Error.Validation(
+        "User.DisposableEmail", "No se permiten correos temporales. Usa tu correo personal.");
+
     /// <summary>La candidata coincide con la contraseña vigente.</summary>
     public static readonly Error PasswordUnchanged = Error.Validation(
         "User.PasswordUnchanged", "La contraseña nueva debe ser distinta de la contraseña temporal.");

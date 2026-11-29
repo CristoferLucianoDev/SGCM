@@ -479,6 +479,24 @@ CREATE TABLE scheduling.appointment_report_log (
 );
 COMMENT ON TABLE scheduling.appointment_report_log IS 'Reportes generados o exportados por un medico. Solo insercion.';
 
+CREATE TABLE scheduling.calendar_day (
+    id            integer       GENERATED ALWAYS AS IDENTITY,
+    calendar_date date          NOT NULL,
+    is_holiday    boolean       NOT NULL,
+    holiday_name  varchar(150)  NULL,
+    checked_at    timestamptz   NOT NULL,
+    created_at    timestamptz   NOT NULL DEFAULT now(),
+    created_by    integer       NULL,
+    updated_at    timestamptz   NULL,
+    updated_by    integer       NULL,
+    CONSTRAINT pk_calendar_day PRIMARY KEY (id)
+);
+COMMENT ON TABLE scheduling.calendar_day IS 'Dias del calendario ya revisados contra el proveedor de feriados. Una fila por dia revisado; un dia sin fila todavia no se ha revisado.';
+COMMENT ON COLUMN scheduling.calendar_day.calendar_date IS 'Fecha local del dia revisado.';
+COMMENT ON COLUMN scheduling.calendar_day.is_holiday IS 'true = feriado, sin disponibilidad; false = dia laborable confirmado.';
+COMMENT ON COLUMN scheduling.calendar_day.holiday_name IS 'Nombre del feriado. NULL si no es feriado.';
+COMMENT ON COLUMN scheduling.calendar_day.checked_at IS 'Momento en que se consulto el proveedor; lo envia la aplicacion.';
+
 -- >>> 01_tables/clinical.sql
 -- =============================================================================
 -- 01_tables/clinical.sql
@@ -593,6 +611,8 @@ ALTER TABLE scheduling.doctor_availability_series
     ADD CONSTRAINT uq_doctor_availability_series_id_doctor_id UNIQUE (id, doctor_id);
 ALTER TABLE scheduling.appointment
     ADD CONSTRAINT uq_appointment_id_patient_id UNIQUE (id, patient_id);
+ALTER TABLE scheduling.calendar_day
+    ADD CONSTRAINT uq_calendar_day_calendar_date UNIQUE (calendar_date);
 
 -- >>> 02_constraints/02_foreign_keys.sql
 -- =============================================================================
@@ -751,6 +771,10 @@ ALTER TABLE scheduling.appointment_report_log
     ADD CONSTRAINT fk_appointment_report_log_created_by FOREIGN KEY (created_by) REFERENCES app."user" (id),
     ADD CONSTRAINT fk_appointment_report_log_updated_by FOREIGN KEY (updated_by) REFERENCES app."user" (id);
 
+ALTER TABLE scheduling.calendar_day
+    ADD CONSTRAINT fk_calendar_day_created_by FOREIGN KEY (created_by) REFERENCES app."user" (id),
+    ADD CONSTRAINT fk_calendar_day_updated_by FOREIGN KEY (updated_by) REFERENCES app."user" (id);
+
 ALTER TABLE clinical.medical_record
     ADD CONSTRAINT fk_medical_record_created_by FOREIGN KEY (created_by) REFERENCES app."user" (id),
     ADD CONSTRAINT fk_medical_record_updated_by FOREIGN KEY (updated_by) REFERENCES app."user" (id);
@@ -857,6 +881,12 @@ ALTER TABLE scheduling.appointment_report_log
         (action = 'export' AND export_format IN ('pdf', 'xlsx', 'docx'))
         OR (action = 'generate' AND export_format IS NULL)),
     ADD CONSTRAINT ck_appointment_report_log_row_count CHECK (row_count >= 0);
+
+-- Un feriado necesita nombre; un dia laborable no lo lleva.
+ALTER TABLE scheduling.calendar_day
+    ADD CONSTRAINT ck_calendar_day_holiday_name CHECK (
+        (is_holiday AND holiday_name IS NOT NULL AND btrim(holiday_name) <> '')
+        OR (NOT is_holiday AND holiday_name IS NULL));
 
 -- ---------------------------------------------------------------------------
 -- clinical
@@ -1244,6 +1274,10 @@ CREATE TRIGGER tg_doctor_availability_set_updated_at
 
 CREATE TRIGGER tg_appointment_set_updated_at
     BEFORE UPDATE ON scheduling.appointment
+    FOR EACH ROW EXECUTE FUNCTION app.sp_audit_set_updated_at();
+
+CREATE TRIGGER tg_calendar_day_set_updated_at
+    BEFORE UPDATE ON scheduling.calendar_day
     FOR EACH ROW EXECUTE FUNCTION app.sp_audit_set_updated_at();
 
 CREATE TRIGGER tg_reminder_template_set_updated_at

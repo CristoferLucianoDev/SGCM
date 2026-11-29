@@ -3,6 +3,7 @@ using NSubstitute;
 using SGCM.Data.Application.Scheduling;
 using SGCM.Data.Domain.Common;
 using SGCM.Data.Domain.Scheduling.Availability;
+using SGCM.Data.Domain.Scheduling.Calendar;
 using SGCM.Test.Common.Fakes;
 using SGCM.Test.Common.Mothers;
 using Shouldly;
@@ -19,6 +20,7 @@ public sealed class AvailabilityBlockGeneratorTests
     private static readonly DateTimeOffset MondayStartUtc = new(2027, 1, 4, 12, 0, 0, TimeSpan.Zero);
 
     private readonly IDoctorAvailabilityRepository _blocks = Substitute.For<IDoctorAvailabilityRepository>();
+    private ICalendarDayRepository _calendarDays = CalendarDayMother.Repository();
     // Lunes 4 de enero de 2027 a las 6:00 en Santo Domingo.
     private readonly FakeDateTimeProvider _clock = new() { UtcNow = new DateTimeOffset(2027, 1, 4, 10, 0, 0, TimeSpan.Zero) };
     private readonly SchedulingOptions _options = CreateAvailabilitySeriesCommandMother.Options();
@@ -140,6 +142,38 @@ public sealed class AvailabilityBlockGeneratorTests
     }
 
     [Fact]
+    public async Task No_genera_bloques_en_los_dias_feriados()
+    {
+        // El miércoles 6 de enero es feriado: de los 39 días de la serie se omite solo ese.
+        var holiday = Monday.AddDays(2);
+        _calendarDays = CalendarDayMother.Repository(holidays: [holiday]);
+
+        var generated = await Generate(Series());
+
+        generated.ShouldBe(38);
+        _added.ShouldNotBeNull();
+        _added.ShouldNotContain(block => block.StartsAt == new DateTimeOffset(2027, 1, 6, 12, 0, 0, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task Un_dia_sin_revisar_se_trata_como_laborable()
+    {
+        // Sin filas en el calendario ningún día es feriado: se generan los 39 bloques.
+        _calendarDays = CalendarDayMother.Repository(holidays: [], checkedDates: []);
+
+        (await Generate(Series())).ShouldBe(39);
+    }
+
+    [Fact]
+    public async Task Consulta_los_feriados_una_sola_vez_entre_la_primera_y_la_ultima_ocurrencia()
+    {
+        await Generate(Series());
+
+        await _calendarDays.Received(1).ListHolidaysAsync(Monday, new DateOnly(2027, 4, 2), CancellationToken.None);
+        await _calendarDays.ReceivedWithAnyArgs(1).ListHolidaysAsync(default, default, default);
+    }
+
+    [Fact]
     public async Task Hoy_se_cuenta_en_la_zona_de_la_serie()
     {
         // 5 de enero a las 03:00 UTC todavía es lunes 4 en Santo Domingo: el lunes también se genera.
@@ -151,7 +185,7 @@ public sealed class AvailabilityBlockGeneratorTests
     }
 
     private Task<int> Generate(DoctorAvailabilitySeries series) =>
-        new AvailabilityBlockGenerator(_blocks, _clock, Options.Create(_options)).GenerateAsync(series, CancellationToken.None);
+        new AvailabilityBlockGenerator(_blocks, _calendarDays, _clock, Options.Create(_options)).GenerateAsync(series, CancellationToken.None);
 
     private void ExistingBlocks(params DoctorAvailability[] blocks) =>
         _blocks.ListByDoctorAsync(Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset?>(), Arg.Any<CancellationToken>())

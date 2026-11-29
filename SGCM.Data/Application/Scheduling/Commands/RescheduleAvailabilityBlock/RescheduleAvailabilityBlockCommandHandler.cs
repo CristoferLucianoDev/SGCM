@@ -6,6 +6,7 @@ using SGCM.Data.Domain.Common;
 using SGCM.Data.Domain.People.Doctors;
 using SGCM.Data.Domain.Scheduling;
 using SGCM.Data.Domain.Scheduling.Availability;
+using SGCM.Data.Domain.Scheduling.Calendar;
 
 namespace SGCM.Data.Application.Scheduling.Commands.RescheduleAvailabilityBlock;
 
@@ -13,13 +14,14 @@ namespace SGCM.Data.Application.Scheduling.Commands.RescheduleAvailabilityBlock;
 /// Reprograma un bloque propio. Comprueba la regla de semanas (en la semana actual el error indica que el bloque
 /// solo se puede cerrar), el traslape con los demás bloques del médico y, con la política de citas afectadas, el
 /// motivo para las citas que quedan fuera del horario nuevo. Esas citas se cancelan y se guardan antes de mover el
-/// bloque, porque la base de datos no deja mover un bloque que deja fuera citas activas. Un bloque de otro médico se
-/// trata como inexistente.
+/// bloque, porque la base de datos no deja mover un bloque que deja fuera citas activas. No lo mueve a un día feriado
+/// registrado. Un bloque de otro médico se trata como inexistente.
 /// </summary>
 internal sealed class RescheduleAvailabilityBlockCommandHandler(
     ICurrentUser currentUser,
     IDoctorRepository doctorRepository,
     IDoctorAvailabilityRepository availabilityRepository,
+    ICalendarDayRepository calendarDayRepository,
     IAffectedAppointmentsPolicy policy,
     IAffectedAppointmentsCanceler canceler,
     IDateTimeProvider clock,
@@ -31,6 +33,7 @@ internal sealed class RescheduleAvailabilityBlockCommandHandler(
     {
         if (!command.TryGetUtcRange(calendar, out var startsAt, out var endsAt))
             return DoctorAvailabilityErrors.InvalidTimeRange;
+        if (await IsHolidayAsync(startsAt, endsAt, cancellationToken)) return DoctorAvailabilityErrors.Holiday;
 
         var doctor = await doctorRepository.GetByUserIdForUpdateAsync(currentUser.UserId, cancellationToken);
         if (doctor is null) return DoctorErrors.NotFound;
@@ -72,5 +75,15 @@ internal sealed class RescheduleAvailabilityBlockCommandHandler(
 
         // El decorador guarda el horario nuevo y confirma la transacción; el correo a cada paciente sale después del commit.
         return new RescheduledAvailabilityBlockDto(cancelled.Value);
+    }
+
+    // Un bloque puede terminar a medianoche: su último instante propio es un tick antes del fin.
+    private async Task<bool> IsHolidayAsync(DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken)
+    {
+        var firstDay = calendar.ToLocalDate(startsAt);
+        var lastDay = calendar.ToLocalDate(endsAt.AddTicks(-1));
+        var holidays = await calendarDayRepository.ListHolidaysAsync(firstDay, lastDay, cancellationToken);
+
+        return holidays.Contains(firstDay) || holidays.Contains(lastDay);
     }
 }

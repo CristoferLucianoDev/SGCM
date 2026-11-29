@@ -53,7 +53,7 @@ public sealed class GenerateAvailabilityBlocksCommandHandlerTests
     private Task<Result<int>> Handle()
     {
         var generator = new AvailabilityBlockGenerator(
-            _blocks, _clock, Options.Create(CreateAvailabilitySeriesCommandMother.Options()));
+            _blocks, CalendarDayMother.Repository(), _clock, Options.Create(CreateAvailabilitySeriesCommandMother.Options()));
 
         return new GenerateAvailabilityBlocksCommandHandler(_series, generator, _clock)
             .HandleAsync(new GenerateAvailabilityBlocksCommand(), CancellationToken.None);

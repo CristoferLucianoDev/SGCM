@@ -7,17 +7,20 @@ using SGCM.Data.Domain.Common;
 using SGCM.Data.Domain.People.Doctors;
 using SGCM.Data.Domain.Scheduling;
 using SGCM.Data.Domain.Scheduling.Availability;
+using SGCM.Data.Domain.Scheduling.Calendar;
 
 namespace SGCM.Data.Application.Scheduling.Commands.CreateAvailabilityBlock;
 
 /// <summary>
 /// Crea el bloque bajo el bloqueo del perfil del médico, para que dos solicitudes simultáneas no pasen a la
 /// vez la comprobación de traslapes. Si aun así chocan, la restricción de la base lo convierte en conflicto.
+/// No abre bloques en días feriados registrados.
 /// </summary>
 internal sealed class CreateAvailabilityBlockCommandHandler(
     ICurrentUser currentUser,
     IDoctorRepository doctorRepository,
     IDoctorAvailabilityRepository availabilityRepository,
+    ICalendarDayRepository calendarDayRepository,
     IUnitOfWork unitOfWork,
     IDateTimeProvider clock,
     BusinessCalendar calendar,
@@ -30,6 +33,7 @@ internal sealed class CreateAvailabilityBlockCommandHandler(
 
         var now = clock.UtcNow;
         if (startsAt <= now) return DoctorAvailabilityErrors.StartsInPast;
+        if (await IsHolidayAsync(startsAt, endsAt, cancellationToken)) return DoctorAvailabilityErrors.Holiday;
 
         var doctor = await doctorRepository.GetByUserIdForUpdateAsync(currentUser.UserId, cancellationToken);
         if (doctor is null) return DoctorErrors.NotFound;
@@ -49,5 +53,15 @@ internal sealed class CreateAvailabilityBlockCommandHandler(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return block.Id;
+    }
+
+    // Un bloque puede terminar a medianoche: su último instante propio es un tick antes del fin.
+    private async Task<bool> IsHolidayAsync(DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken)
+    {
+        var firstDay = calendar.ToLocalDate(startsAt);
+        var lastDay = calendar.ToLocalDate(endsAt.AddTicks(-1));
+        var holidays = await calendarDayRepository.ListHolidaysAsync(firstDay, lastDay, cancellationToken);
+
+        return holidays.Contains(firstDay) || holidays.Contains(lastDay);
     }
 }

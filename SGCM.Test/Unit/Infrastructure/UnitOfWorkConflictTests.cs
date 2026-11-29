@@ -10,6 +10,7 @@ using SGCM.Data.Domain.People.Patients;
 using SGCM.Data.Domain.People.Specialties;
 using SGCM.Data.Domain.Scheduling.Appointments;
 using SGCM.Data.Domain.Scheduling.Availability;
+using SGCM.Data.Domain.Scheduling.Calendar;
 using SGCM.Data.Infrastructure.Persistence;
 using SGCM.Data.Infrastructure.Persistence.Interceptors;
 using Shouldly;
@@ -58,6 +59,22 @@ public class UnitOfWorkConflictTests
 
         conflict.Error.ShouldBe(InsuranceProviderErrors.NameAlreadyInUse);
         conflict.Error.Code.ShouldBe("InsuranceProvider.NameAlreadyInUse");
+        conflict.Error.Type.ShouldBe(ErrorType.Conflict);
+        conflict.InnerException.ShouldBeSameAs(original);
+        conflict.InnerException!.InnerException.ShouldBeSameAs(postgres);
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_traduce_el_dia_de_calendario_ya_revisado_y_conserva_la_causa()
+    {
+        var postgres = CreatePostgresException("23505", "uq_calendar_day_calendar_date", "scheduling", "calendar_day");
+        var original = new DbUpdateException("Error de prueba.", postgres);
+
+        var conflict = await Should.ThrowAsync<PersistenceConflictException>(() => SaveThrowingAsync(original));
+
+        conflict.Error.ShouldBe(CalendarDayErrors.AlreadyChecked);
+        conflict.Error.Code.ShouldBe("CalendarDay.AlreadyChecked");
+        conflict.Error.Description.ShouldBe("El día ya fue revisado.");
         conflict.Error.Type.ShouldBe(ErrorType.Conflict);
         conflict.InnerException.ShouldBeSameAs(original);
         conflict.InnerException!.InnerException.ShouldBeSameAs(postgres);
@@ -128,6 +145,11 @@ public class UnitOfWorkConflictTests
     [InlineData("23P01", "ex_doctor_availability_no_overlap", "scheduling", "appointment")]
     [InlineData("23P01", "otra_exclusion", "scheduling", "doctor_availability")]
     [InlineData("23P01", "uq_specialty_name", "people", "specialty")]
+    [InlineData("23505", "uq_calendar_day_calendar_date", "people", "calendar_day")]
+    [InlineData("23505", "uq_calendar_day_calendar_date", "scheduling", "appointment")]
+    [InlineData("23514", "ck_calendar_day_holiday_name", "scheduling", "calendar_day")]
+    [InlineData("23P01", "uq_calendar_day_calendar_date", "scheduling", "calendar_day")]
+    [InlineData("23505", "uq_calendar_day_calendar_date", null, "calendar_day")]
     [InlineData("23514", "ck_doctor_availability_on_hour", "scheduling", "doctor_availability")]
     [InlineData("23503", "fk_doctor_availability_doctor_availability_series", "scheduling", "doctor_availability")]
     [InlineData("23P01", null, "scheduling", "doctor_availability")]

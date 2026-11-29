@@ -19,6 +19,7 @@ public sealed class WorkerIntervalsOptions
     public TimeSpan SendDueReminders { get; set; }
     public TimeSpan PurgeUnconfirmedAccounts { get; set; }
     public TimeSpan PurgeExpiredCredentials { get; set; }
+    public TimeSpan SyncPublicHolidays { get; set; }
 }
 
 public sealed class WorkerOptionsValidator : IValidateOptions<WorkerOptions>
@@ -34,6 +35,7 @@ public sealed class WorkerOptionsValidator : IValidateOptions<WorkerOptions>
         OptionsRules.Positive(errors, "Worker:Intervals:SendDueReminders", intervals.SendDueReminders);
         OptionsRules.Positive(errors, "Worker:Intervals:PurgeUnconfirmedAccounts", intervals.PurgeUnconfirmedAccounts);
         OptionsRules.Positive(errors, "Worker:Intervals:PurgeExpiredCredentials", intervals.PurgeExpiredCredentials);
+        OptionsRules.Positive(errors, "Worker:Intervals:SyncPublicHolidays", intervals.SyncPublicHolidays);
 
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
     }

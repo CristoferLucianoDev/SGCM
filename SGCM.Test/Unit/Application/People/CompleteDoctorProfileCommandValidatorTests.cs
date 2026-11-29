@@ -1,3 +1,5 @@
+using NSubstitute;
+using SGCM.Data.Application.Abstractions.ContactVerification;
 using SGCM.Data.Application.People.Commands.CompleteDoctorProfile;
 using Shouldly;
 
@@ -5,20 +7,57 @@ namespace SGCM.Test.Unit.Application.People;
 
 public sealed class CompleteDoctorProfileCommandValidatorTests
 {
-    private readonly CompleteDoctorProfileCommandValidator _validator = new();
+    private readonly IPhoneVerifier _phoneVerifier = Substitute.For<IPhoneVerifier>();
+    private readonly CompleteDoctorProfileCommandValidator _validator;
+
+    public CompleteDoctorProfileCommandValidatorTests()
+    {
+        _phoneVerifier.VerifyAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(PhoneVerdict.Accepted);
+        _validator = new CompleteDoctorProfileCommandValidator(_phoneVerifier);
+    }
 
     [Fact]
-    public void Acepta_cero_y_los_limites_del_dominio()
+    public async Task Acepta_cero_y_los_limites_del_dominio()
     {
         var command = ValidCommand() with { ConsultationFee = 0m, YearsOfExperience = 0 };
-        _validator.Validate(command).IsValid.ShouldBeTrue();
-        _validator.Validate(command with
+        (await _validator.ValidateAsync(command)).IsValid.ShouldBeTrue();
+        (await _validator.ValidateAsync(command with
         {
             FirstName = new string('a', 100), LastName = new string('b', 100),
             LicenseNumber = new string('l', 50), PhoneNumber = new string('1', 20),
             AddressLine = new string('d', 250), Biography = new string('b', 1000),
             ConsultationFee = 99999999.990m, YearsOfExperience = int.MaxValue
-        }).IsValid.ShouldBeTrue();
+        })).IsValid.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Rechaza_el_telefono_que_el_verificador_marca_invalido()
+    {
+        var command = ValidCommand();
+        _phoneVerifier.VerifyAsync(command.PhoneNumber!, Arg.Any<CancellationToken>()).Returns(PhoneVerdict.Invalid);
+
+        var failure = (await _validator.ValidateAsync(command)).Errors.ShouldHaveSingleItem();
+
+        failure.PropertyName.ShouldBe(nameof(CompleteDoctorProfileCommand.PhoneNumber));
+        failure.ErrorCode.ShouldBe("Doctor.PhoneNumberInvalid");
+    }
+
+    [Fact]
+    public async Task Verifica_el_telefono_cuando_el_formato_es_valido()
+    {
+        var command = ValidCommand();
+
+        await _validator.ValidateAsync(command);
+
+        await _phoneVerifier.Received(1).VerifyAsync(command.PhoneNumber!, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task No_llama_al_verificador_si_falla_una_regla_de_formato()
+    {
+        await _validator.ValidateAsync(ValidCommand() with { FirstName = null });
+
+        await _phoneVerifier.DidNotReceiveWithAnyArgs().VerifyAsync(default!, default);
     }
 
     [Theory]
@@ -44,7 +83,7 @@ public sealed class CompleteDoctorProfileCommandValidatorTests
     [InlineData("SpecialtyIds", "Doctor.SpecialtyRequired", "vacio")]
     [InlineData("SpecialtyIds", "Doctor.SpecialtyAlreadyAssociated", "duplicado")]
     [InlineData("SpecialtyIds", "Specialty.InvalidId", "negativo")]
-    public void Conserva_la_regla_del_dominio_y_el_campo(string property, string errorCode, string scenario)
+    public async Task Conserva_la_regla_del_dominio_y_el_campo(string property, string errorCode, string scenario)
     {
         var valid = ValidCommand();
         var invalid = (property, scenario) switch
@@ -74,7 +113,7 @@ public sealed class CompleteDoctorProfileCommandValidatorTests
             _ => throw new ArgumentOutOfRangeException(nameof(property))
         };
 
-        var failure = _validator.Validate(invalid).Errors.ShouldHaveSingleItem();
+        var failure = (await _validator.ValidateAsync(invalid)).Errors.ShouldHaveSingleItem();
 
         failure.PropertyName.ShouldBe(property);
         failure.ErrorCode.ShouldBe(errorCode);

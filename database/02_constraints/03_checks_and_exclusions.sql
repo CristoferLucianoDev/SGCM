@@ -88,6 +88,12 @@ ALTER TABLE scheduling.appointment_report_log
         OR (action = 'generate' AND export_format IS NULL)),
     ADD CONSTRAINT ck_appointment_report_log_row_count CHECK (row_count >= 0);
 
+-- Un feriado necesita nombre; un dia laborable no lo lleva.
+ALTER TABLE scheduling.calendar_day
+    ADD CONSTRAINT ck_calendar_day_holiday_name CHECK (
+        (is_holiday AND holiday_name IS NOT NULL AND btrim(holiday_name) <> '')
+        OR (NOT is_holiday AND holiday_name IS NULL));
+
 -- ---------------------------------------------------------------------------
 -- clinical
 -- ---------------------------------------------------------------------------

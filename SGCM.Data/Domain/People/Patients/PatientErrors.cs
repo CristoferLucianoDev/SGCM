@@ -65,6 +65,18 @@ public static readonly Error IncompleteEmergencyContact =
             "Patient.PhoneTooLong",
             "El teléfono no puede superar los 20 caracteres.");
 
+    /// <summary>El proveedor externo indica que el teléfono del paciente no es un número válido.</summary>
+    public static readonly Error PhoneInvalid =
+        Error.Validation(
+            "Patient.PhoneInvalid",
+            "El teléfono no es un número válido.");
+
+    /// <summary>El proveedor externo indica que el teléfono del contacto de emergencia no es un número válido.</summary>
+    public static readonly Error EmergencyContactPhoneInvalid =
+        Error.Validation(
+            "Patient.EmergencyContactPhoneInvalid",
+            "El teléfono del contacto de emergencia no es un número válido.");
+
     public static readonly Error AddressTooLong =
         Error.Validation(
             "Patient.AddressTooLong",

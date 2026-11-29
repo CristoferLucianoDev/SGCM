@@ -1,13 +1,16 @@
 using FluentValidation;
 using FluentValidation.Results;
+using SGCM.Data.Application.Abstractions.ContactVerification;
 using SGCM.Data.Application.Abstractions.Services;
+using SGCM.Data.Domain.Common;
 using SGCM.Data.Domain.People.Patients;
 
 namespace SGCM.Data.Application.People.Commands.CompletePatientProfile;
 
 /// <summary>
 /// Rechaza el perfil antes de llegar al handler si sus datos no son válidos. Las reglas viven
-/// en <see cref="Patient.Create"/>; el validador solo las aplica para fallar pronto.
+/// en <see cref="Patient.Create"/>; el validador solo las aplica para fallar pronto. Al final consulta
+/// al proveedor externo si los teléfonos son válidos.
 /// </summary>
 public sealed class CompletePatientProfileCommandValidator : AbstractValidator<CompletePatientProfileCommand>
 {
@@ -32,8 +35,11 @@ public sealed class CompletePatientProfileCommandValidator : AbstractValidator<C
         [PatientErrors.PolicyNumberTooLong.Code] = nameof(CompletePatientProfileCommand.PolicyNumber)
     };
 
-    public CompletePatientProfileCommandValidator(IDateTimeProvider dateTimeProvider)
+    public CompletePatientProfileCommandValidator(IDateTimeProvider dateTimeProvider, IPhoneVerifier phoneVerifier)
     {
+        // El proveedor externo tiene cuota: solo se llama si las reglas de formato ya pasaron.
+        ClassLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(command => command).Custom((command, context) =>
         {
             var result = Patient.Create(
@@ -60,5 +66,39 @@ public sealed class CompletePatientProfileCommandValidator : AbstractValidator<C
                 ErrorCode = error.Code
             });
         });
+
+        RuleFor(command => command).CustomAsync(async (command, context, cancellationToken) =>
+        {
+            // Se envía al proveedor el número recortado, el mismo que se compara con el del contacto de emergencia.
+            var phoneNumber = command.PhoneNumber.Trim();
+            var phoneVerdict = await phoneVerifier.VerifyAsync(phoneNumber, cancellationToken);
+            if (phoneVerdict == PhoneVerdict.Invalid)
+            {
+                AddFailure(context, nameof(CompletePatientProfileCommand.PhoneNumber), PatientErrors.PhoneInvalid);
+            }
+
+            // El contacto de emergencia es opcional: sin teléfono no hay nada que verificar.
+            if (string.IsNullOrWhiteSpace(command.EmergencyContactPhone))
+            {
+                return;
+            }
+
+            // Si es el mismo número, se reutiliza el veredicto para no gastar otra consulta de cuota.
+            var emergencyPhone = command.EmergencyContactPhone.Trim();
+            var emergencyVerdict = emergencyPhone == phoneNumber
+                ? phoneVerdict
+                : await phoneVerifier.VerifyAsync(emergencyPhone, cancellationToken);
+            if (emergencyVerdict == PhoneVerdict.Invalid)
+            {
+                AddFailure(
+                    context,
+                    nameof(CompletePatientProfileCommand.EmergencyContactPhone),
+                    PatientErrors.EmergencyContactPhoneInvalid);
+            }
+        });
     }
+
+    private static void AddFailure(
+        ValidationContext<CompletePatientProfileCommand> context, string propertyName, Error error) =>
+        context.AddFailure(new ValidationFailure(propertyName, error.Description) { ErrorCode = error.Code });
 }

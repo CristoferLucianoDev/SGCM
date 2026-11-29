@@ -3,6 +3,8 @@ using FluentValidation;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using SGCM.Data.Application;
+using SGCM.Data.Application.Abstractions.ContactVerification;
+using SGCM.Data.Application.Abstractions.Holidays;
 using SGCM.Data.Application.Abstractions.Messaging;
 using SGCM.Data.Application.Abstractions.Notifications;
 using SGCM.Data.Application.Abstractions.Persistence;
@@ -1594,6 +1596,21 @@ public sealed class ApplicationDependencyInjectionTests
         }
     }
 
+    // Los validadores de registro y de perfiles piden los verificadores; aquí aceptan cualquier dato.
+    private static IEmailVerifier AcceptingEmailVerifier()
+    {
+        var verifier = Substitute.For<IEmailVerifier>();
+        verifier.VerifyAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(EmailVerdict.Accepted);
+        return verifier;
+    }
+
+    private static IPhoneVerifier AcceptingPhoneVerifier()
+    {
+        var verifier = Substitute.For<IPhoneVerifier>();
+        verifier.VerifyAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(PhoneVerdict.Accepted);
+        return verifier;
+    }
+
     private ServiceProvider BuildProvider()
     {
         var services = new ServiceCollection();
@@ -1631,6 +1648,11 @@ public sealed class ApplicationDependencyInjectionTests
         services.AddSingleton(_insuranceProviderRepository);
         services.AddSingleton(_seriesRepository);
         services.AddSingleton(_availabilityRepository);
+        services.AddSingleton(CalendarDayMother.Repository());
+        services.AddSingleton(Substitute.For<IPublicHolidayProvider>());
+        services.AddSingleton(AcceptingEmailVerifier());
+        services.AddSingleton(AcceptingPhoneVerifier());
+        services.AddSingleton(Options.Create(new HolidaySyncOptions()));
         services.AddSingleton(_activeDoctorReader);
         services.AddSingleton(_activeAppointmentReader);
         services.AddSingleton(Substitute.For<IRandomNumberGenerator>());

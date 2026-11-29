@@ -69,6 +69,13 @@ SELECT pg_temp.expect($$INSERT INTO scheduling.doctor_availability(doctor_id, st
 SELECT pg_temp.expect($$INSERT INTO scheduling.doctor_availability(doctor_id, starts_at, ends_at) SELECT doc, d5 + interval '20 hours 30 minutes', d5 + interval '23 hours' FROM ctx$$, 'ck_doctor_availability_on_hour');
 SELECT pg_temp.expect($$UPDATE people.doctor SET municipality_id = (SELECT id FROM people.municipality WHERE name='Higüey') WHERE license_number='LIC-1'$$, 'fk_doctor_municipality');
 SELECT pg_temp.expect($$INSERT INTO messaging.reminder_template(name, subject, body_template) VALUES ('t','Hola {PatientName}','Cita el {Fecha}')$$, 'ck_reminder_template_variables');
+INSERT INTO scheduling.calendar_day(calendar_date, is_holiday, holiday_name, checked_at) VALUES ('2030-01-01', true, 'Año Nuevo', now());
+SELECT pg_temp.expect($$INSERT INTO scheduling.calendar_day(calendar_date, is_holiday, holiday_name, checked_at) VALUES ('2030-01-01', false, NULL, now())$$, 'uq_calendar_day_calendar_date');
+SELECT pg_temp.expect($$INSERT INTO scheduling.calendar_day(calendar_date, is_holiday, holiday_name, checked_at) VALUES ('2030-01-02', true, NULL, now())$$, 'ck_calendar_day_holiday_name');
+SELECT pg_temp.expect($$INSERT INTO scheduling.calendar_day(calendar_date, is_holiday, holiday_name, checked_at) VALUES ('2030-01-02', true, '   ', now())$$, 'ck_calendar_day_holiday_name');
+SELECT pg_temp.expect($$INSERT INTO scheduling.calendar_day(calendar_date, is_holiday, holiday_name, checked_at) VALUES ('2030-01-02', false, 'Dia laborable', now())$$, 'ck_calendar_day_holiday_name');
+INSERT INTO scheduling.calendar_day(calendar_date, is_holiday, holiday_name, checked_at) VALUES ('2030-01-02', false, NULL, now());
+SELECT pg_temp.ok(true, 'calendar_day admite un dia laborable sin nombre');
 SELECT pg_temp.ok((SELECT count(*) FROM people.province)=32 AND (SELECT count(*) FROM people.municipality)=158, 'semilla 32 provincias y 158 municipios');
 
 -- ---------------- T6 rol ----------------

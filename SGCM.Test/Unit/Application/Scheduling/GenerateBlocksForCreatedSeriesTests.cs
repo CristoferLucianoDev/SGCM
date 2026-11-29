@@ -50,7 +50,7 @@ public sealed class GenerateBlocksForCreatedSeriesTests
     private Task Handle(DoctorAvailabilitySeries series)
     {
         var generator = new AvailabilityBlockGenerator(
-            _blocks, _clock, Options.Create(CreateAvailabilitySeriesCommandMother.Options()));
+            _blocks, CalendarDayMother.Repository(), _clock, Options.Create(CreateAvailabilitySeriesCommandMother.Options()));
         var created = series.DomainEvents.OfType<DoctorAvailabilitySeriesCreatedEvent>().Single();
 
         return new GenerateBlocksForCreatedSeries(generator, _unitOfWork).HandleAsync(created, CancellationToken.None);

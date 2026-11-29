@@ -38,6 +38,10 @@ public static class DoctorAvailabilityErrors
     public static readonly Error StartsInPast = Error.Validation(
         "Availability.StartsInPast", "El bloque debe empezar en el futuro.");
 
+    /// <summary>En un día feriado nadie tiene disponibilidad.</summary>
+    public static readonly Error Holiday = Error.Validation(
+        "Availability.Holiday", "No se puede abrir disponibilidad en un día feriado.");
+
     /// <summary>El bloque se cruza con otro del mismo médico, abierto o cerrado.</summary>
     public static readonly Error Overlap = Error.Conflict(
         "Availability.Overlap", "El horario se traslapa con otro horario del mismo médico.");
