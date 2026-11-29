@@ -36,3 +36,5 @@ ALTER TABLE scheduling.doctor_availability_series
     ADD CONSTRAINT uq_doctor_availability_series_id_doctor_id UNIQUE (id, doctor_id);
 ALTER TABLE scheduling.appointment
     ADD CONSTRAINT uq_appointment_id_patient_id UNIQUE (id, patient_id);
+ALTER TABLE scheduling.calendar_day
+    ADD CONSTRAINT uq_calendar_day_calendar_date UNIQUE (calendar_date);

@@ -94,6 +94,10 @@ CREATE TRIGGER tg_appointment_set_updated_at
     BEFORE UPDATE ON scheduling.appointment
     FOR EACH ROW EXECUTE FUNCTION app.sp_audit_set_updated_at();
 
+CREATE TRIGGER tg_calendar_day_set_updated_at
+    BEFORE UPDATE ON scheduling.calendar_day
+    FOR EACH ROW EXECUTE FUNCTION app.sp_audit_set_updated_at();
+
 CREATE TRIGGER tg_reminder_template_set_updated_at
     BEFORE UPDATE ON messaging.reminder_template
     FOR EACH ROW EXECUTE FUNCTION app.sp_audit_set_updated_at();
