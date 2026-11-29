@@ -23,7 +23,9 @@ export const sessionMatch: CanMatchFn = (_route, segments) => {
     if (!PROTECTED_PATHS.has(first)) {
       return false;
     }
-    auth.redirectUrl = '/' + segments.map((segment) => segment.path).join('/');
+    // La URL completa de la navegación en curso conserva los query params (por ejemplo ?medico=3).
+    const requested = router.currentNavigation()?.extractedUrl;
+    auth.redirectUrl = requested ? router.serializeUrl(requested) : '/' + segments.map((segment) => segment.path).join('/');
     return router.createUrlTree(['/login']);
   }
 

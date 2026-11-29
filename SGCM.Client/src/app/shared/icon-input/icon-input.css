@@ -5,6 +5,3 @@
 .input-icon:focus-within { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(14, 107, 92, .15); }
 .input-icon:focus-within > svg { color: var(--pine); }
 .input-icon.is-invalid { border-color: var(--st-canc-bd); }
-.pw-toggle { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; border-radius: 8px; color: var(--ink-soft); cursor: pointer; flex: none; }
-.pw-toggle:hover { background: var(--line-soft); }
-.pw-toggle svg { width: 20px; height: 20px; }

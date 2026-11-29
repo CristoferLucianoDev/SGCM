@@ -33,6 +33,13 @@ export class AuthService {
   /** URL protegida que el usuario pidió sin sesión, para volver a ella tras iniciar sesión. */
   redirectUrl: string | null = null;
 
+  /** Devuelve la URL guardada y la borra, para que se use una sola vez. */
+  takeRedirectUrl(): string | null {
+    const url = this.redirectUrl;
+    this.redirectUrl = null;
+    return url;
+  }
+
   /**
    * Intenta restaurar la sesión con la cookie de refresh al arrancar la app.
    * Cualquier fallo (401, 400 o sin red) deja la app sin sesión en lugar de bloquear el arranque.
@@ -58,7 +65,7 @@ export class AuthService {
       .pipe(
         tap((response) => {
           if (!response.requiresTwoFactor && response.accessToken) {
-            this.accessToken.set(response.accessToken);
+            this.startSession(response.accessToken);
           }
         }),
         map((response) => ({
@@ -78,7 +85,7 @@ export class AuthService {
       .post<RefreshResponse>(AUTH_API.refresh, {}, { headers: COOKIE_MODE_HEADERS })
       .pipe(
         map((response) => {
-          this.accessToken.set(response.accessToken);
+          this.startSession(response.accessToken);
           return response.accessToken;
         }),
         finalize(() => (this.refreshInFlight = null)),
@@ -87,8 +94,19 @@ export class AuthService {
     return this.refreshInFlight;
   }
 
+  /**
+   * Adopta el access token de una sesión nueva sin pedir otra renovación. Lo usan el login, el
+   * refresh y los endpoints que cierran un paso pendiente (cambio de contraseña temporal, perfil):
+   * todos devuelven una sesión nueva con su propio `pending_step`, que pasa a ser el vigente.
+   */
+  startSession(accessToken: string): void {
+    this.accessToken.set(accessToken);
+  }
+
   /** Cierra la sesión en el servidor (revoca la cookie) y limpia el estado local aunque falle. */
   logout(): Observable<void> {
+    // Cerrar sesión a propósito descarta también la URL pendiente, para que no la herede otro usuario.
+    this.redirectUrl = null;
     return this.http.post<void>(AUTH_API.logout, {}, { headers: COOKIE_MODE_HEADERS }).pipe(
       catchError(() => of(undefined)),
       finalize(() => this.clearSession()),

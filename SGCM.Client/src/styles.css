@@ -162,3 +162,4 @@ td strong { white-space: nowrap; }
   .btn, .btn-sm, .icon-btn, .input, .chip { min-height: 44px; }
   .icon-btn { width: 44px; }
 }
+.link-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--pine); text-decoration: underline; cursor: pointer; }

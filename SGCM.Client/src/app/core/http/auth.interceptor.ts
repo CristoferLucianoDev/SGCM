@@ -43,7 +43,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const sentToken = auth.token();
 
   const endSession = (): void => {
-    auth.redirectUrl = router.url;
+    // Si la sesión muere en pleno primer acceso, volver ahí no tiene sentido: se conserva lo que ya estaba guardado.
+    if (!router.url.startsWith('/primer-acceso')) {
+      auth.redirectUrl = router.url;
+    }
     auth.clearSession();
     void router.navigateByUrl('/login');
   };

@@ -48,24 +48,6 @@ export const CONFIRM_PRESETS = {
     },
     toast: ['error', 'No se pudo cerrar el bloque', 'El motivo debe tener al menos 30 palabras.'],
   },
-  'identity-patient': {
-    options: {
-      icon: 'm-user-check', tone: 'primary', title: 'Confirma tus datos',
-      text: 'Revisa que estén correctos. Después de guardar no podrás cambiarlos.',
-      data: [['Nombre', 'María Rodríguez'], ['Fecha de nacimiento', '17 de abril de 1988']],
-      confirmLabel: 'Guardar perfil', cancelLabel: 'Corregir', loadingLabel: 'Guardando',
-    },
-    toast: ['success', 'Perfil guardado', 'Ya puedes empezar a usar SGCM.'],
-  },
-  'identity-doctor': {
-    options: {
-      icon: 'm-user-check', tone: 'primary', title: 'Confirma tus datos',
-      text: 'Revisa que estén correctos. Después de guardar no podrás cambiarlos.',
-      data: [['Nombre', 'Laura Méndez'], ['Licencia', 'EXQ-20418']],
-      confirmLabel: 'Guardar perfil', cancelLabel: 'Corregir', loadingLabel: 'Guardando',
-    },
-    toast: ['success', 'Perfil guardado', 'Ya puedes empezar a usar SGCM.'],
-  },
   'remove-specialty': {
     options: {
       icon: 'm-trash', title: '¿Quitar {name}?',

@@ -23,3 +23,5 @@
   .doc-row .fee { grid-column: 2; text-align: left; }
   .doc-list-actions .btn { width: 100%; }
 }
+.state { display: grid; justify-items: start; gap: .75rem; padding: 1.25rem 0; border-top: 1px solid var(--line-soft); color: var(--ink-soft); }
+.doc-profile-btn { margin-top: .6rem; }

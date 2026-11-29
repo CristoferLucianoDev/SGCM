@@ -28,14 +28,17 @@ export function fieldsMatch(field: string, confirmField: string): ValidatorFn {
 export const EMAIL_VALIDATORS: ValidatorFn[] = [
   Validators.required, Validators.email, Validators.maxLength(EMAIL_MAX_LENGTH),
 ];
-export const NEW_PASSWORD_VALIDATORS: ValidatorFn[] = [
-  Validators.required, passwordRules, Validators.maxLength(PASSWORD_MAX_LENGTH),
-];
+/** Longitud máxima de la contraseña, con el mismo límite que `Password.MaxLength` del backend. */
+export const passwordMaxLength: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
+  ((control.value as string | null) ?? '').length > PASSWORD_MAX_LENGTH ? { passwordMax: true } : null;
+
+export const NEW_PASSWORD_VALIDATORS: ValidatorFn[] = [Validators.required, passwordRules, passwordMaxLength];
 
 const MESSAGES: Readonly<Record<string, string>> = {
   required: 'Este campo es obligatorio.',
   email: 'Escribe un correo válido.',
   maxlength: 'El texto es demasiado largo.',
+  passwordMax: `La contraseña no puede superar ${PASSWORD_MAX_LENGTH} caracteres.`,
   passwordRules: 'Usa al menos 8 caracteres, una mayúscula y un número.',
   mismatch: 'Las contraseñas no coinciden.',
 };

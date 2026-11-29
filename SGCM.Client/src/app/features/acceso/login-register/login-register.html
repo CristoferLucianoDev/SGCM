@@ -9,8 +9,8 @@
       autocomplete="email" placeholder="tu@correo.com"
       [control]="loginForm.controls.email" [error]="fieldError(loginForm.controls.email)"
     />
-    <app-icon-input
-      inputId="login-password" label="Contraseña" type="password" icon="m-lock"
+    <app-password-field
+      inputId="login-password" label="Contraseña" variant="auth"
       autocomplete="current-password"
       [control]="loginForm.controls.password" [error]="fieldError(loginForm.controls.password)"
     />
@@ -33,13 +33,13 @@
           autocomplete="email" placeholder="tu@correo.com"
           [control]="registerForm.controls.email" [error]="fieldError(registerForm.controls.email)"
         />
-        <app-icon-input
-          inputId="register-password" label="Contraseña" type="password" icon="m-lock"
+        <app-password-field
+          inputId="register-password" label="Contraseña" variant="auth"
           autocomplete="new-password" [hint]="passwordHint"
           [control]="registerForm.controls.password" [error]="fieldError(registerForm.controls.password)"
         />
-        <app-icon-input
-          inputId="register-confirm" label="Confirmar contraseña" type="password" icon="m-lock"
+        <app-password-field
+          inputId="register-confirm" label="Confirmar contraseña" variant="auth"
           autocomplete="new-password"
           [control]="registerForm.controls.confirm" [error]="confirmError(registerForm, 'confirm')"
         />

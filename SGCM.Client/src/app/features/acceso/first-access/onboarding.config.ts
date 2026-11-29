@@ -30,24 +30,3 @@ export const ONBOARDING: Readonly<Record<PendingStep, OnboardingConfig>> = {
     steps: [['Cambiar tu contraseña', 'done'], ['Completar tu perfil profesional', 'current']],
   },
 };
-
-export const INSURERS: readonly string[] = ['Sin seguro', 'ARS Humano', 'ARS Universal', 'SeNaSa'];
-export const NO_INSURANCE = 'Sin seguro';
-export const PROVINCES: readonly string[] = ['Distrito Nacional', 'Santiago'];
-export const MUNICIPALITIES: readonly string[] = ['Santo Domingo de Guzmán'];
-export const SPECIALTIES: readonly { readonly name: string; readonly selected: boolean }[] = [
-  { name: 'Cardiología', selected: true },
-  { name: 'Medicina interna', selected: true },
-  { name: 'Dermatología', selected: false },
-  { name: 'Endocrinología', selected: false },
-];
-
-/** Datos de ejemplo con los que el prototipo prellena los formularios. */
-export const PATIENT_PROFILE_MOCK = {
-  firstName: 'María', lastName: 'Rodríguez', birthDate: '1988-04-17', phone: '809-555-0142',
-};
-export const DOCTOR_PROFILE_MOCK = {
-  firstName: 'Laura', lastName: 'Méndez', license: 'EXQ-20418', phone: '809-555-0101',
-  address: 'Av. Abraham Lincoln 1003, Piantini', fee: 3500, experience: 14,
-  bio: 'Cardióloga clínica con enfoque en hipertensión y prevención cardiovascular.',
-};
