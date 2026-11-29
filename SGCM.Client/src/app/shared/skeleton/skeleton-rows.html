@@ -1,0 +1,11 @@
+@for (row of rows(); track $index) {
+  <div class="skel-row">
+    @if (avatar()) {
+      <span class="skel skel-circle"></span>
+    }
+    <div class="skel-lines">
+      <span class="skel" [style.width]="row[0]"></span>
+      <span class="skel" [style.width]="row[1]" style="max-width: 100%"></span>
+    </div>
+  </div>
+}

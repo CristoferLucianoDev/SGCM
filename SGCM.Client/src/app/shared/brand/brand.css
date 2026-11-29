@@ -1,0 +1,7 @@
+.brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--ink); }
+.brand-mark { width: 34px; height: 34px; border-radius: 8px; background: var(--pine); color: #fff; display: grid; place-items: center; flex: none; }
+.brand-mark svg { width: 20px; height: 20px; }
+.brand-name { font-family: var(--display); font-weight: 700; font-size: 1.2rem; }
+.brand-sub { display: block; font-family: var(--body); font-weight: 400; font-size: .75rem; color: var(--ink-soft); }
+.brand.inverted { color: #fff; }
+.brand.inverted .brand-mark { background: #fff; color: var(--pine); }

@@ -1,0 +1,10 @@
+/* Formulario de acceso. Basado en Uiverse.io (JohnnyCSilva), licencia MIT, adaptado a la paleta del SGCM. */
+.input-icon { display: flex; align-items: center; gap: .6rem; height: 50px; padding: 0 .4rem 0 .85rem; border: 1.5px solid #E3E8E6; border-radius: 10px; background: #fff; transition: border-color .2s ease-in-out; }
+.input-icon > svg { width: 20px; height: 20px; color: var(--ink-soft); flex: none; }
+.input-icon input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font: inherit; color: var(--ink); outline: none; }
+.input-icon:focus-within { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(14, 107, 92, .15); }
+.input-icon:focus-within > svg { color: var(--pine); }
+.input-icon.is-invalid { border-color: var(--st-canc-bd); }
+.pw-toggle { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; border-radius: 8px; color: var(--ink-soft); cursor: pointer; flex: none; }
+.pw-toggle:hover { background: var(--line-soft); }
+.pw-toggle svg { width: 20px; height: 20px; }

@@ -1,0 +1,56 @@
+@if (isOpen()) {
+  <div class="scrim is-open" (click)="close()"></div>
+}
+<aside class="drawer" [class.is-open]="isOpen()" [attr.aria-hidden]="!isOpen()" role="dialog" aria-labelledby="drawer-title" [attr.inert]="isOpen() ? null : ''">
+  <header>
+    <div>
+      @if (appointment(); as detail) {
+        <app-status-badge [status]="detail.status" />
+      }
+      <h2 id="drawer-title">{{ title() }}</h2>
+    </div>
+    <button #closeButton type="button" class="icon-btn" aria-label="Cerrar" (click)="close()">
+      <svg aria-hidden="true"><use href="#i-x" /></svg>
+    </button>
+  </header>
+
+  @if (appointment(); as detail) {
+    <div class="body">
+      <dl>
+        <dt>Fecha</dt><dd>{{ detail.date }}</dd>
+        <dt>Hora</dt><dd>{{ detail.time }}</dd>
+        <dt>Especialidad</dt><dd>{{ detail.specialty }}</dd>
+        <dt>{{ otherLabel() }}</dt><dd>{{ detail.title }}</dd>
+      </dl>
+      <div>
+        <strong class="small">Motivo de consulta</strong>
+        <p class="muted">{{ detail.reason ?? 'Sin motivo indicado.' }}</p>
+      </div>
+      @if (detail.cancelReason) {
+        <div>
+          <strong class="small">Motivo de cancelación o rechazo</strong>
+          <p class="muted">{{ detail.cancelReason }}</p>
+        </div>
+      }
+      @if (actionSet()?.rule; as rule) {
+        <div class="notice">{{ rule }}</div>
+      }
+      @if (role() === 'patient') {
+        <div class="doc-card">
+          <div class="avatar">{{ initials() }}</div>
+          <div>
+            <strong>{{ detail.title }}</strong>
+            <div class="small muted">Piantini, Distrito Nacional. 14 años de experiencia. RD$ 3,500.</div>
+          </div>
+        </div>
+      }
+    </div>
+    @if (actionSet()?.actions?.length) {
+      <footer>
+        @for (action of actionSet()!.actions; track action.label) {
+          <button type="button" [class]="buttonClass(action)" (click)="run(action)">{{ action.label }}</button>
+        }
+      </footer>
+    }
+  }
+</aside>

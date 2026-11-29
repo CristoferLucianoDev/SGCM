@@ -1,0 +1,5 @@
+<div class="legend">
+  @for (entry of entries(); track entry.label) {
+    <span><i [class]="entry.cssClass"></i>{{ entry.label }}</span>
+  }
+</div>

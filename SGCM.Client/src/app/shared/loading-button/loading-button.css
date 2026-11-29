@@ -1,0 +1,6 @@
+/* Estado de carga del botón. Basado en Uiverse.io (mobinkakei), licencia MIT, adaptado a la paleta del SGCM. */
+:host(.is-loading) { cursor: progress; }
+:host(.is-loading[disabled]) { opacity: .9; cursor: progress; }
+.spin { width: 1.15rem; height: 1.15rem; flex: none; animation: btn-spin 1s linear infinite; }
+@keyframes btn-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.5s; } }

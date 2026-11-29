@@ -1,0 +1,57 @@
+<div class="page-head"><div><h1>Reportes de citas</h1></div></div>
+
+<form class="panel filter-bar" style="--cols: 4" (submit)="generate($event)">
+  <div class="field">
+    <label for="r-tipo">Tipo de reporte</label>
+    <select class="input" id="r-tipo">@for (name of types; track name) { <option [selected]="name === 'Completadas'">{{ name }}</option> }</select>
+  </div>
+  <div class="field"><label for="r-desde">Desde</label><input class="input" type="date" id="r-desde" value="2026-11-01"></div>
+  <div class="field"><label for="r-hasta">Hasta</label><input class="input" type="date" id="r-hasta" value="2026-11-30"></div>
+  <div class="field">
+    <label for="r-esp">Especialidad</label>
+    <select class="input" id="r-esp">@for (name of specialties; track name) { <option>{{ name }}</option> }</select>
+  </div>
+  <div class="field"><label for="r-pac">Paciente</label><input class="input" id="r-pac" placeholder="Nombre del paciente"></div>
+  <div class="field">
+    <label for="r-sort">Ordenar por</label>
+    <select class="input" id="r-sort">@for (name of sorts; track name) { <option>{{ name }}</option> }</select>
+  </div>
+  <div class="field">
+    <label for="r-dir">Dirección</label>
+    <select class="input" id="r-dir">@for (name of directions; track name) { <option>{{ name }}</option> }</select>
+  </div>
+  <button class="btn" type="submit">Generar reporte</button>
+</form>
+
+<div class="panel">
+  <div class="panel-head">
+    <div><h2 class="h3">Citas completadas, 1 al 30 de noviembre</h2><span class="small muted">{{ total }} citas</span></div>
+    <div class="row">
+      <span class="small muted">Descargar como</span>
+      <button class="btn btn-ghost btn-sm" type="button">PDF</button>
+      <button class="btn btn-ghost btn-sm" type="button">Excel</button>
+      <button class="btn btn-ghost btn-sm" type="button">Word</button>
+    </div>
+  </div>
+  <div class="table-wrap table-cards">
+    <table>
+      <thead><tr><th>Fecha</th><th>Hora</th><th>Paciente</th><th>Especialidad</th><th>Estado</th></tr></thead>
+      @if (loading()) {
+        <tbody appSkeletonTable [columns]="5" [rows]="4"></tbody>
+      } @else {
+        <tbody>
+          @for (row of rows; track $index) {
+            <tr>
+              <td class="num" data-label="Fecha">{{ formatDate(row.date) }}</td>
+              <td class="num" data-label="Hora">{{ row.time }}</td>
+              <td data-label="Paciente">{{ row.person }}</td>
+              <td data-label="Especialidad">{{ row.specialty }}</td>
+              <td data-label="Estado"><app-status-badge [status]="row.status" /></td>
+            </tr>
+          }
+        </tbody>
+      }
+    </table>
+  </div>
+  <app-pagination [total]="total" [pageSize]="pageSize" unit="citas" [(page)]="page" />
+</div>

@@ -1,0 +1,2 @@
+.next-appt { padding: 1rem; border-radius: var(--r-sm); background: var(--st-conf-bg); border-left: 4px solid var(--st-conf-bd); }
+.next-appt p + p { margin-top: .2rem; }

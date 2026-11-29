@@ -1,0 +1,37 @@
+<div class="page-head">
+  <div><h1>{{ greeting }}</h1><p class="muted">{{ todayLong }}</p></div>
+  <a class="btn btn-ghost" routerLink="/disponibilidad">Editar disponibilidad</a>
+</div>
+
+<div class="two-col">
+  <app-calendar-panel
+    [days]="days" [events]="events" [availability]="availability" [weekLabel]="weekLabel" [dayLabel]="dayLabel"
+    [nowHour]="nowHour" [nowLabel]="nowLabel" [showLive]="true" [loading]="loading()"
+    (eventSelected)="selected.set($event)"
+  />
+  <aside class="panel summary">
+    <div class="row" style="justify-content: space-between">
+      <h2 class="h3">Solicitudes pendientes</h2>
+      <span class="badge st-pendiente">{{ requests.length }}</span>
+    </div>
+    <div>
+      @for (request of requests; track request.patient) {
+        <article class="req">
+          <strong>{{ request.patient }}</strong>
+          <span class="small muted">{{ request.when }}</span>
+          @if (request.reason) {
+            <span class="small">"{{ request.reason }}"</span>
+          }
+          <span class="deadline">{{ request.deadline }}</span>
+          <div class="row">
+            <button class="btn btn-sm" type="button" (click)="confirm()">Confirmar</button>
+            <button class="btn btn-danger btn-sm" type="button" (click)="reject()">Rechazar</button>
+            <button class="btn btn-ghost btn-sm" type="button">Reprogramar</button>
+          </div>
+        </article>
+      }
+    </div>
+  </aside>
+</div>
+
+<app-appointment-drawer role="doctor" [appointment]="selected()" (closed)="selected.set(null)" />

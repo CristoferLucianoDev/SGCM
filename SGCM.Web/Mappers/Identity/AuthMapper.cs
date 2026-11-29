@@ -36,8 +36,12 @@ public static class AuthMapper
     /// <returns>La respuesta, sin tokens si falta el segundo factor.</returns>
     public static LoginResponse ToResponse(this LoginResult result) => result.ToResponse(isMobile: false);
 
-    /// <summary>Adapta únicamente el aviso al cliente declarado, conservando las credenciales.</summary>
-    public static LoginResponse ToResponse(this LoginResult result, bool isMobile)
+    /// <summary>Adapta el aviso al cliente declarado y, en modo cookie, deja el refresh token fuera del cuerpo.</summary>
+    /// <param name="result">Resultado del comando.</param>
+    /// <param name="isMobile">Si el cliente declaró ser móvil.</param>
+    /// <param name="cookieMode">Si el refresh token viaja en la cookie y no en el cuerpo.</param>
+    /// <returns>La respuesta, sin tokens si falta el segundo factor.</returns>
+    public static LoginResponse ToResponse(this LoginResult result, bool isMobile, bool cookieMode = false)
     {
         var tokens = result.Tokens;
 
@@ -45,7 +49,7 @@ public static class AuthMapper
             result.RequiresTwoFactor,
             tokens?.AccessToken.Value,
             tokens?.AccessToken.ExpiresAt,
-            tokens?.RefreshToken,
+            cookieMode ? null : tokens?.RefreshToken,
             tokens?.RefreshTokenExpiresAt,
             tokens?.PendingStep is { } step ? PendingStepClaimValues.From(step) : null,
             RequiresWebFirstAccess: isMobile && !result.RequiresTwoFactor && tokens is not null
@@ -57,35 +61,43 @@ public static class AuthMapper
     /// en la misma respuesta del inicio de sesión, para que el cliente los trate igual.
     /// </summary>
     /// <param name="tokens">Tokens de la sesión.</param>
+    /// <param name="cookieMode">Si el refresh token viaja en la cookie y no en el cuerpo.</param>
     /// <returns>La respuesta con los tokens; nunca pide segundo factor.</returns>
-    public static LoginResponse ToResponse(this SessionTokens tokens) =>
-        LoginResult.Authenticated(tokens).ToResponse();
+    public static LoginResponse ToResponse(this SessionTokens tokens, bool cookieMode = false) =>
+        LoginResult.Authenticated(tokens).ToResponse(isMobile: false, cookieMode);
 
     /// <summary>
     /// Arma el comando de renovación de sesión.
     /// </summary>
-    /// <param name="request">Datos recibidos.</param>
-    /// <returns>El comando de renovación.</returns>
-    public static RefreshSessionCommand ToCommand(this RefreshSessionRequest request) =>
-        new(request.RefreshToken);
+    /// <param name="request">Datos recibidos, o <c>null</c> si la petición no trajo cuerpo.</param>
+    /// <param name="cookieToken">Refresh token de la cookie, que se usa si el cuerpo no trae uno.</param>
+    /// <returns>El comando de renovación; sin token por ninguna vía, el validador lo rechaza.</returns>
+    public static RefreshSessionCommand ToCommand(this RefreshSessionRequest? request, string? cookieToken = null) =>
+        new(PickToken(request?.RefreshToken, cookieToken));
 
     /// <summary>
     /// Arma el comando de cierre de sesión.
     /// </summary>
-    /// <param name="request">Datos recibidos.</param>
-    /// <returns>El comando de cierre.</returns>
-    public static LogoutCommand ToCommand(this LogoutRequest request) =>
-        new(request.RefreshToken);
+    /// <param name="request">Datos recibidos, o <c>null</c> si la petición no trajo cuerpo.</param>
+    /// <param name="cookieToken">Refresh token de la cookie, que se usa si el cuerpo no trae uno.</param>
+    /// <returns>El comando de cierre; sin token por ninguna vía, el validador lo rechaza.</returns>
+    public static LogoutCommand ToCommand(this LogoutRequest? request, string? cookieToken = null) =>
+        new(PickToken(request?.RefreshToken, cookieToken));
+
+    // Un token vacío o en blanco en el cuerpo cuenta como ausente, para que la cookie siga valiendo.
+    private static string PickToken(string? bodyToken, string? cookieToken) =>
+        !string.IsNullOrWhiteSpace(bodyToken) ? bodyToken : cookieToken ?? bodyToken ?? string.Empty;
 
     /// <summary>
     /// Convierte los tokens de una sesión renovada en la respuesta de la API.
     /// </summary>
     /// <param name="tokens">Tokens de la sesión.</param>
+    /// <param name="cookieMode">Si el refresh token viaja en la cookie y no en el cuerpo.</param>
     /// <returns>La respuesta con los tokens nuevos.</returns>
-    public static RefreshSessionResponse ToRefreshSessionResponse(this SessionTokens tokens) => new(
+    public static RefreshSessionResponse ToRefreshSessionResponse(this SessionTokens tokens, bool cookieMode = false) => new(
         tokens.AccessToken.Value,
         tokens.AccessToken.ExpiresAt,
-        tokens.RefreshToken,
+        cookieMode ? null : tokens.RefreshToken,
         tokens.RefreshTokenExpiresAt,
         tokens.PendingStep is { } step ? PendingStepClaimValues.From(step) : null);
 }

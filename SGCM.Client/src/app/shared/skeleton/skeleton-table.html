@@ -1,0 +1,7 @@
+@for (row of rowList(); track row) {
+  <tr>
+    @for (width of columnList(); track $index) {
+      <td><span class="skel skel-cell" [style.width]="width"></span></td>
+    }
+  </tr>
+}

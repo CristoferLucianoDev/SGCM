@@ -48,9 +48,9 @@ public sealed class SessionManagementTests(PostgresFixture database) : ApiIntegr
 
         var refreshed = await ReadRefreshAsync(response);
         refreshed.AccessToken.ShouldNotBeNullOrEmpty();
-        refreshed.RefreshToken.ShouldNotBe(presented);
+        refreshed.RefreshToken!.ShouldNotBe(presented);
         refreshed.RefreshTokenExpiresAt.ShouldBe(Clock.UtcNow.AddDays(JwtOptions.RefreshTokenDays));
-        var session = await FindSessionAsync(refreshed.RefreshToken);
+        var session = await FindSessionAsync(refreshed.RefreshToken!);
         session.PreviousRefreshTokenHash.ShouldBe(Factory.HashRefreshToken(presented));
         session.LastUsedAt.ShouldBe(Clock.UtcNow);
     }
@@ -64,7 +64,7 @@ public sealed class SessionManagementTests(PostgresFixture database) : ApiIntegr
         using (var previous = await RefreshAsync(presented))
             await ShouldBeSessionInvalidAsync(previous);
 
-        await RefreshSuccessfullyAsync(refreshed.RefreshToken);
+        await RefreshSuccessfullyAsync(refreshed.RefreshToken!);
     }
 
     [Fact]
@@ -77,8 +77,8 @@ public sealed class SessionManagementTests(PostgresFixture database) : ApiIntegr
         using (var previous = await RefreshAsync(presented))
             await ShouldBeSessionInvalidAsync(previous);
 
-        ShouldBeActive(await FindSessionAsync(refreshed.RefreshToken));
-        await RefreshSuccessfullyAsync(refreshed.RefreshToken);
+        ShouldBeActive(await FindSessionAsync(refreshed.RefreshToken!));
+        await RefreshSuccessfullyAsync(refreshed.RefreshToken!);
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public sealed class SessionManagementTests(PostgresFixture database) : ApiIntegr
         user.Sessions.ShouldNotBeEmpty();
         user.Sessions.ShouldAllBe(session => !session.IsActiveAt(Clock.UtcNow)
             && session.RevocationReason == SessionRevocationReason.TokenReuse);
-        using (var firstRefresh = await RefreshAsync(refreshed.RefreshToken))
+        using (var firstRefresh = await RefreshAsync(refreshed.RefreshToken!))
             await ShouldBeSessionInvalidAsync(firstRefresh);
         using (var secondRefresh = await RefreshAsync(second))
             await ShouldBeSessionInvalidAsync(secondRefresh);
@@ -173,7 +173,7 @@ public sealed class SessionManagementTests(PostgresFixture database) : ApiIntegr
     {
         var (first, second) = await LoginPatientInTwoDevicesAsync();
         var refreshed = await RefreshSuccessfullyAsync(first);
-        using (var logout = await LogoutAsync(refreshed.RefreshToken))
+        using (var logout = await LogoutAsync(refreshed.RefreshToken!))
             await logout.ShouldHaveStatusAsync(HttpStatusCode.NoContent);
         Clock.UtcNow += PastReuseGrace;
 
@@ -208,7 +208,7 @@ public sealed class SessionManagementTests(PostgresFixture database) : ApiIntegr
         using (var logout = await LogoutAsync(first))
             await logout.ShouldHaveStatusAsync(HttpStatusCode.NoContent);
 
-        (await FindSessionAsync(refreshed.RefreshToken)).RevocationReason.ShouldBe(SessionRevocationReason.Logout);
+        (await FindSessionAsync(refreshed.RefreshToken!)).RevocationReason.ShouldBe(SessionRevocationReason.Logout);
         ShouldBeActive(await FindSessionAsync(second));
     }
 
@@ -246,7 +246,7 @@ public sealed class SessionManagementTests(PostgresFixture database) : ApiIntegr
         var user = await FindPatientAsync();
         user.Sessions.Count(session => session.IsActiveAt(Clock.UtcNow)).ShouldBe(JwtOptions.MaxActiveSessionsPerUser);
         (await FindSessionAsync(tokens[1])).RevocationReason.ShouldBe(SessionRevocationReason.SessionLimit);
-        ShouldBeActive(await FindSessionAsync(renewedFirst.RefreshToken));
+        ShouldBeActive(await FindSessionAsync(renewedFirst.RefreshToken!));
         ShouldBeActive(await FindSessionAsync(newest.RefreshToken!));
     }
 

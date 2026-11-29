@@ -1,0 +1,44 @@
+<div class="page-head"><div><h1>Citas</h1></div></div>
+
+<form class="panel filter-bar" style="--cols: 5" (submit)="$event.preventDefault()">
+  <div class="field">
+    <label for="m-estado">Estado</label>
+    <select class="input" id="m-estado">@for (name of statusOptions; track name) { <option>{{ name }}</option> }</select>
+  </div>
+  <div class="field"><label for="m-desde">Desde</label><input class="input" type="date" id="m-desde" value="2026-11-01"></div>
+  <div class="field"><label for="m-hasta">Hasta</label><input class="input" type="date" id="m-hasta" value="2026-12-31"></div>
+  <div class="field"><label for="m-pac">Paciente</label><input class="input" id="m-pac" placeholder="Nombre del paciente"></div>
+  <div class="field">
+    <label for="m-orden">Orden</label>
+    <select class="input" id="m-orden">@for (name of orderOptions; track name) { <option>{{ name }}</option> }</select>
+  </div>
+</form>
+
+<div class="panel">
+  <div class="table-wrap table-cards">
+    <table>
+      <thead>
+        <tr><th>Fecha</th><th>Hora</th><th>Paciente</th><th>Especialidad</th><th>Estado</th><th><span class="sr">Acciones</span></th></tr>
+      </thead>
+      @if (loading()) {
+        <tbody appSkeletonTable [columns]="6" [rows]="5"></tbody>
+      } @else {
+        <tbody>
+          @for (row of visibleRows(); track $index) {
+            <tr>
+              <td class="num" data-label="Fecha">{{ formatDate(row.date) }}</td>
+              <td class="num" data-label="Hora">{{ row.time }}</td>
+              <td data-label="Paciente">{{ row.person }}</td>
+              <td data-label="Especialidad">{{ row.specialty }}</td>
+              <td data-label="Estado"><app-status-badge [status]="row.status" /></td>
+              <td class="actions"><button class="btn btn-ghost btn-sm" type="button" (click)="open(row)">Ver detalle</button></td>
+            </tr>
+          }
+        </tbody>
+      }
+    </table>
+  </div>
+  <app-pagination [total]="32" [pageSize]="pageSize" unit="citas" [(page)]="page" />
+</div>
+
+<app-appointment-drawer role="doctor" [appointment]="selected()" (closed)="selected.set(null)" />

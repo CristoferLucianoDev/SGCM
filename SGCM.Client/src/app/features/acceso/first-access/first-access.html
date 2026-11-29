@@ -1,0 +1,95 @@
+<div class="onboard">
+  <header class="onboard-head">
+    <app-brand [link]="false" />
+    <button class="btn btn-ghost btn-sm" type="button" [disabled]="loggingOut()" (click)="logout()">
+      <svg width="16" height="16" aria-hidden="true"><use href="#i-out" /></svg>Cerrar sesión
+    </button>
+  </header>
+
+  <main class="onboard-main">
+    <div class="onboard-card">
+      <aside class="onboard-aside">
+        <h2 class="onboard-aside-title">Configura tu cuenta</h2>
+        <ol class="onboard-steps">
+          @for (item of config().steps; track item[0]; let index = $index) {
+            <li [class]="item[1]" [attr.aria-current]="item[1] === 'current' ? 'step' : null">
+              <span class="dot">
+                @if (item[1] === 'done') {
+                  <svg aria-hidden="true"><use href="#t-success" /></svg>
+                } @else {
+                  {{ index + 1 }}
+                }
+              </span>
+              <span>{{ item[0] }}</span>
+            </li>
+          }
+        </ol>
+      </aside>
+
+      <section class="onboard-body">
+        <p class="onboard-count">{{ config().count }}</p>
+        <h1 class="onboard-title">{{ config().title }}</h1>
+        <p class="onboard-desc">{{ config().description }}</p>
+
+        @switch (step()) {
+          @case ('patient_profile') {
+            <form class="form-grid onboard-form no-scrollbar" (submit)="$event.preventDefault(); saveProfile('patient')">
+              <h2 class="onboard-section full">Datos personales</h2>
+              <div class="field"><label for="fp-n">Nombre</label><input class="input" id="fp-n" [value]="patient.firstName" autocomplete="given-name"></div>
+              <div class="field"><label for="fp-a">Apellido</label><input class="input" id="fp-a" [value]="patient.lastName" autocomplete="family-name"></div>
+              <div class="field"><label for="fp-f">Fecha de nacimiento</label><input class="input" id="fp-f" type="date" [max]="today" [value]="patient.birthDate"></div>
+              <div class="field"><label for="fp-t">Teléfono</label><input class="input" id="fp-t" type="tel" [value]="patient.phone" autocomplete="tel"></div>
+              <h2 class="onboard-section full">Contacto</h2>
+              <div class="field full"><label for="fp-d">Dirección</label><input class="input" id="fp-d" aria-describedby="fp-d-hint" autocomplete="street-address"><span class="hint" id="fp-d-hint">Opcional</span></div>
+              <div class="field"><label for="fp-ec">Contacto de emergencia</label><input class="input" id="fp-ec" aria-describedby="fp-ec-hint"><span class="hint" id="fp-ec-hint">Opcional</span></div>
+              <div class="field"><label for="fp-ect">Teléfono de emergencia</label><input class="input" id="fp-ect" type="tel"></div>
+              <h2 class="onboard-section full">Seguro médico</h2>
+              <div class="field">
+                <label for="fp-s">Proveedor de seguro</label>
+                <select class="input" id="fp-s" (change)="onInsurerChange($event)">
+                  @for (name of insurers; track name) { <option>{{ name }}</option> }
+                </select>
+              </div>
+              <div class="field"><label for="fp-p">Número de póliza</label><input class="input" id="fp-p" aria-describedby="fp-p-hint" [disabled]="!hasInsurer()"><span class="hint" id="fp-p-hint">Se habilita al elegir un proveedor</span></div>
+              <div class="full onboard-actions"><button class="btn" type="submit">Guardar perfil</button></div>
+            </form>
+          }
+          @case ('change_password') {
+            <form class="onboard-form onboard-narrow no-scrollbar" (submit)="$event.preventDefault(); continueToProfile()">
+              <div class="field"><label for="fc-a">Contraseña temporal</label><input class="input" id="fc-a" type="password" autocomplete="current-password"></div>
+              <div class="field"><label for="fc-n">Contraseña nueva</label><input class="input" id="fc-n" type="password" autocomplete="new-password" aria-describedby="fc-n-hint"><span class="hint" id="fc-n-hint">Al menos 8 caracteres, una mayúscula y un número.</span></div>
+              <div class="field"><label for="fc-c">Confirmar contraseña</label><input class="input" id="fc-c" type="password" autocomplete="new-password"></div>
+              <div class="onboard-actions"><button class="btn" type="submit">Continuar</button></div>
+            </form>
+          }
+          @case ('doctor_profile') {
+            <form class="form-grid onboard-form no-scrollbar" (submit)="$event.preventDefault(); saveProfile('doctor')">
+              <h2 class="onboard-section full">Datos personales</h2>
+              <div class="field"><label for="fm-n">Nombre</label><input class="input" id="fm-n" [value]="doctor.firstName"></div>
+              <div class="field"><label for="fm-a">Apellido</label><input class="input" id="fm-a" [value]="doctor.lastName"></div>
+              <div class="field"><label for="fm-l">Licencia</label><input class="input" id="fm-l" [value]="doctor.license"></div>
+              <div class="field"><label for="fm-t">Teléfono</label><input class="input" id="fm-t" type="tel" [value]="doctor.phone"></div>
+              <h2 class="onboard-section full">Consulta</h2>
+              <div class="field"><label for="fm-p">Provincia</label><select class="input" id="fm-p">@for (name of provinces; track name) { <option>{{ name }}</option> }</select></div>
+              <div class="field"><label for="fm-m">Municipio</label><select class="input" id="fm-m" aria-describedby="fm-m-hint">@for (name of municipalities; track name) { <option>{{ name }}</option> }</select><span class="hint" id="fm-m-hint">Solo los de la provincia elegida</span></div>
+              <div class="field full"><label for="fm-d">Dirección</label><input class="input" id="fm-d" [value]="doctor.address"></div>
+              <div class="field"><label for="fm-f">Tarifa de consulta (RD$)</label><input class="input" id="fm-f" type="number" min="0" [value]="doctor.fee"></div>
+              <div class="field"><label for="fm-y">Años de experiencia</label><input class="input" id="fm-y" type="number" min="0" [value]="doctor.experience"></div>
+              <div class="field full"><label for="fm-b">Biografía</label><textarea class="input" id="fm-b" [value]="doctor.bio"></textarea></div>
+              <h2 class="onboard-section full">Especialidades</h2>
+              <div class="field full">
+                <div class="chips" role="group" aria-label="Especialidades" aria-describedby="fm-s-hint">
+                  @for (item of specialties; track item.name) {
+                    <label class="chip"><input type="checkbox" [checked]="item.selected">{{ item.name }}</label>
+                  }
+                </div>
+                <span class="hint" id="fm-s-hint">Elige al menos una</span>
+              </div>
+              <div class="full onboard-actions"><button class="btn" type="submit">Guardar perfil</button></div>
+            </form>
+          }
+        }
+      </section>
+    </div>
+  </main>
+</div>

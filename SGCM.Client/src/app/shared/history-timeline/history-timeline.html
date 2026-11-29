@@ -1,0 +1,30 @@
+@if (loading()) {
+  <app-skeleton-rows [count]="3" [avatar]="false" />
+} @else {
+  <ul class="timeline">
+    @for (entry of entries(); track entry.when) {
+      <li>
+        <div class="when">{{ entry.when }}<span>{{ entry.time }}</span></div>
+        <div>
+          <h3>{{ entry.specialty }}</h3>
+          <span class="small muted">{{ entry.doctor }}</span>
+          @if (entry.record; as record) {
+            <dl class="record">
+              <dt>Diagnóstico</dt><dd>{{ record.diagnosis }}</dd>
+              <dt>Tratamiento</dt><dd>{{ record.treatment }}</dd>
+              <dt>Notas</dt><dd>{{ record.notes }}</dd>
+            </dl>
+            @if (record.previousVersions > 0) {
+              <details class="versions">
+                <summary>Ver {{ record.previousVersions }} versión anterior</summary>
+                <dl class="record"><dt>Diagnóstico</dt><dd>Presión arterial elevada.</dd></dl>
+              </details>
+            }
+          } @else {
+            <p class="small muted none">El médico no registró historial en esta consulta.</p>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}
