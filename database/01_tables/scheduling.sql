@@ -77,3 +77,21 @@ CREATE TABLE scheduling.appointment_report_log (
     CONSTRAINT pk_appointment_report_log PRIMARY KEY (id)
 );
 COMMENT ON TABLE scheduling.appointment_report_log IS 'Reportes generados o exportados por un medico. Solo insercion.';
+
+CREATE TABLE scheduling.calendar_day (
+    id            integer       GENERATED ALWAYS AS IDENTITY,
+    calendar_date date          NOT NULL,
+    is_holiday    boolean       NOT NULL,
+    holiday_name  varchar(150)  NULL,
+    checked_at    timestamptz   NOT NULL,
+    created_at    timestamptz   NOT NULL DEFAULT now(),
+    created_by    integer       NULL,
+    updated_at    timestamptz   NULL,
+    updated_by    integer       NULL,
+    CONSTRAINT pk_calendar_day PRIMARY KEY (id)
+);
+COMMENT ON TABLE scheduling.calendar_day IS 'Dias del calendario ya revisados contra el proveedor de feriados. Una fila por dia revisado; un dia sin fila todavia no se ha revisado.';
+COMMENT ON COLUMN scheduling.calendar_day.calendar_date IS 'Fecha local del dia revisado.';
+COMMENT ON COLUMN scheduling.calendar_day.is_holiday IS 'true = feriado, sin disponibilidad; false = dia laborable confirmado.';
+COMMENT ON COLUMN scheduling.calendar_day.holiday_name IS 'Nombre del feriado. NULL si no es feriado.';
+COMMENT ON COLUMN scheduling.calendar_day.checked_at IS 'Momento en que se consulto el proveedor; lo envia la aplicacion.';

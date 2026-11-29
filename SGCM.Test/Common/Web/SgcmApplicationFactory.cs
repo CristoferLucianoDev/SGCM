@@ -70,7 +70,14 @@ public sealed class SgcmApplicationFactory(
                 // Mismo motivo que el límite por IP del inicio de sesión.
                 ["PasswordResetLimits:MaxRequestsPerIp"] = "100000",
                 // Apagados para que no alteren los datos que prepara cada prueba.
-                ["Worker:Enabled"] = "false"
+                ["Worker:Enabled"] = "false",
+                // Pisan cualquier key de los user-secrets del desarrollador para que las pruebas
+                // nunca llamen a Abstract API ni gasten cuota.
+                ["ContactVerification:EmailApiKey"] = "",
+                ["ContactVerification:PhoneApiKey"] = "",
+                // Igual que las keys de verificación de contacto: pisa la key de los user-secrets del
+                // desarrollador para que las pruebas nunca llamen a Abstract API ni gasten cuota.
+                ["HolidayApi:ApiKey"] = ""
             }));
 
         // Para pruebas que necesitan otra configuración, como un límite por IP bajo. Va después

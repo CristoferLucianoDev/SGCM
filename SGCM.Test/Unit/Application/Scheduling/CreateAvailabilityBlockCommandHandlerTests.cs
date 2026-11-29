@@ -8,6 +8,7 @@ using SGCM.Data.Domain.Common;
 using SGCM.Data.Domain.People.Doctors;
 using SGCM.Data.Domain.Scheduling;
 using SGCM.Data.Domain.Scheduling.Availability;
+using SGCM.Data.Domain.Scheduling.Calendar;
 using SGCM.Test.Common.Fakes;
 using SGCM.Test.Common.Mothers;
 using Shouldly;
@@ -23,6 +24,7 @@ public sealed class CreateAvailabilityBlockCommandHandlerTests
     private readonly ICurrentUser _currentUser = Substitute.For<ICurrentUser>();
     private readonly IDoctorRepository _doctors = Substitute.For<IDoctorRepository>();
     private readonly IDoctorAvailabilityRepository _blocks = Substitute.For<IDoctorAvailabilityRepository>();
+    private ICalendarDayRepository _calendarDays = CalendarDayMother.Repository();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     // Lunes 4 de enero de 2027 a las 8:00 en Santo Domingo.
     private readonly FakeDateTimeProvider _clock = new() { UtcNow = new DateTimeOffset(2027, 1, 4, 12, 0, 0, TimeSpan.Zero) };
@@ -145,6 +147,37 @@ public sealed class CreateAvailabilityBlockCommandHandlerTests
     }
 
     [Fact]
+    public async Task En_un_dia_feriado_responde_feriado_y_no_crea_el_bloque()
+    {
+        _calendarDays = CalendarDayMother.Repository(holidays: [CreateAvailabilityBlockCommandMother.Date]);
+
+        var result = await Handle(CreateAvailabilityBlockCommandMother.Valid());
+
+        result.Error.ShouldBe(DoctorAvailabilityErrors.Holiday);
+        _blocks.DidNotReceive().Add(Arg.Any<DoctorAvailability>());
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Consulta_el_feriado_con_la_fecha_local_del_inicio_y_del_ultimo_instante_del_bloque()
+    {
+        await Handle(CreateAvailabilityBlockCommandMother.Valid());
+
+        await _calendarDays.Received(1).ListHolidaysAsync(
+            CreateAvailabilityBlockCommandMother.Date, CreateAvailabilityBlockCommandMother.Date, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Un_feriado_de_otro_dia_no_impide_crear_el_bloque()
+    {
+        _calendarDays = CalendarDayMother.Repository(holidays: [CreateAvailabilityBlockCommandMother.Date.AddDays(1)]);
+
+        var result = await Handle(CreateAvailabilityBlockCommandMother.Valid());
+
+        result.IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task La_duracion_minima_sale_de_la_configuracion()
     {
         _options.MinimumBlockDurationHours = 8;
@@ -154,7 +187,7 @@ public sealed class CreateAvailabilityBlockCommandHandlerTests
 
     private Task<Result<int>> Handle(CreateAvailabilityBlockCommand command) =>
         new CreateAvailabilityBlockCommandHandler(
-                _currentUser, _doctors, _blocks, _unitOfWork, _clock,
+                _currentUser, _doctors, _blocks, _calendarDays, _unitOfWork, _clock,
                 BusinessCalendar.ForTimeZone(_options.TimeZone), Options.Create(_options))
             .HandleAsync(command, CancellationToken.None);
 

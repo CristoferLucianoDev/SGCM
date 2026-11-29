@@ -1,5 +1,6 @@
 using FluentValidation;
 using FluentValidation.Results;
+using SGCM.Data.Application.Abstractions.ContactVerification;
 using SGCM.Data.Domain.People.Doctors;
 using SGCM.Data.Domain.People.Specialties;
 
@@ -34,8 +35,11 @@ public sealed class CompleteDoctorProfileCommandValidator : AbstractValidator<Co
         [SpecialtyErrors.InvalidId.Code] = nameof(CompleteDoctorProfileCommand.SpecialtyIds)
     };
 
-    public CompleteDoctorProfileCommandValidator()
+    public CompleteDoctorProfileCommandValidator(IPhoneVerifier phoneVerifier)
     {
+        // El proveedor externo tiene cuota: solo se llama si las reglas de formato ya pasaron.
+        ClassLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(command => command).Custom((command, context) =>
         {
             var result = command.CreateDoctor(AnyValidUserId);
@@ -46,6 +50,20 @@ public sealed class CompleteDoctorProfileCommandValidator : AbstractValidator<Co
             {
                 ErrorCode = error.Code
             });
+        });
+
+        RuleFor(command => command).CustomAsync(async (command, context, cancellationToken) =>
+        {
+            // Un teléfono ausente ya lo rechazó la regla de formato; aquí solo se verifica uno presente.
+            if (command.PhoneNumber is not null
+                && await phoneVerifier.VerifyAsync(command.PhoneNumber, cancellationToken) == PhoneVerdict.Invalid)
+            {
+                context.AddFailure(new ValidationFailure(
+                    nameof(CompleteDoctorProfileCommand.PhoneNumber), DoctorErrors.PhoneNumberInvalid.Description)
+                {
+                    ErrorCode = DoctorErrors.PhoneNumberInvalid.Code
+                });
+            }
         });
     }
 }

@@ -9,6 +9,7 @@ using SGCM.Data.Domain.People.Patients;
 using SGCM.Data.Domain.People.Specialties;
 using SGCM.Data.Domain.Scheduling.Appointments;
 using SGCM.Data.Domain.Scheduling.Availability;
+using SGCM.Data.Domain.Scheduling.Calendar;
 using SGCM.Data.Infrastructure.Persistence.Interceptors;
 
 namespace SGCM.Data.Infrastructure.Persistence;
@@ -40,7 +41,8 @@ internal sealed class UnitOfWork(AppDbContext context, DomainEventsQueue queue, 
         [("people", "doctor", "uq_doctor_user_id")] = DoctorErrors.ProfileAlreadyExists,
         [("people", "doctor", "uq_doctor_license_number")] = DoctorErrors.LicenseNumberAlreadyInUse,
         [("people", "doctor_specialty", "pk_doctor_specialty")] = DoctorErrors.SpecialtyAlreadyAssociated,
-        [("people", "insurance_provider", "uq_insurance_provider_name")] = InsuranceProviderErrors.NameAlreadyInUse
+        [("people", "insurance_provider", "uq_insurance_provider_name")] = InsuranceProviderErrors.NameAlreadyInUse,
+        [("scheduling", "calendar_day", "uq_calendar_day_calendar_date")] = CalendarDayErrors.AlreadyChecked
     };
 
     // Restricciones EXCLUDE que el dominio reconoce como conflicto, con la misma clave exacta.

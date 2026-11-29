@@ -287,7 +287,7 @@ public sealed class UpdateAvailabilitySeriesCommandHandlerTests
         var options = Options.Create(_options);
         return new UpdateAvailabilitySeriesCommandHandler(
                 _currentUser, _doctors, _seriesRepository, _blocks, _policy, _canceler,
-                new AvailabilityBlockGenerator(_blocks, _clock, options), _unitOfWork, _clock, Calendar, options)
+                new AvailabilityBlockGenerator(_blocks, CalendarDayMother.Repository(), _clock, options), _unitOfWork, _clock, Calendar, options)
             .HandleAsync(command, CancellationToken.None);
     }
 

@@ -85,6 +85,10 @@ public static class DoctorErrors
     public static readonly Error PhoneNumberTooLong = Error.Validation(
         "Doctor.PhoneNumberTooLong", $"El teléfono no puede superar {Doctor.MaxPhoneNumberLength} caracteres.");
 
+    /// <summary>El proveedor externo indica que el teléfono del médico no es un número válido.</summary>
+    public static readonly Error PhoneNumberInvalid = Error.Validation(
+        "Doctor.PhoneNumberInvalid", "El teléfono del médico no es un número válido.");
+
     public static readonly Error AddressLineRequired = Error.Validation(
         "Doctor.AddressLineRequired", "El domicilio del médico es obligatorio.");
 

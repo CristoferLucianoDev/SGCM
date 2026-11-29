@@ -13,6 +13,7 @@ DELETE FROM messaging.reminder;
 DELETE FROM scheduling.appointment;
 DELETE FROM scheduling.doctor_availability;
 DELETE FROM scheduling.doctor_availability_series;
+DELETE FROM scheduling.calendar_day;
 -- Las plantillas globales (doctor_id NULL) son datos semilla y se conservan.
 DELETE FROM messaging.reminder_template WHERE doctor_id IS NOT NULL;
 DELETE FROM people.doctor_specialty;
