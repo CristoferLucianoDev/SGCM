@@ -55,13 +55,14 @@ public sealed class AuthController : ApiControllerBase
         return Ok(result.Value.ToResponse(cookieMode: mode.Value));
     }
 
-    /// <summary>Cambia la contraseña del paciente autenticado.</summary>
+    /// <summary>Cambia la contraseña del paciente o del médico autenticado.</summary>
     /// <remarks>
     /// Exige la contraseña actual. La sesión actual sigue activa con sus mismos tokens y las
-    /// demás sesiones del paciente quedan revocadas.
+    /// demás sesiones del usuario, sea paciente o médico, quedan revocadas. El médico con la contraseña
+    /// temporal pendiente usa change-temporary-password.
     /// </remarks>
     [HttpPost("change-password")]
-    [Authorize(Roles = nameof(UserRole.Patient))]
+    [Authorize(Roles = nameof(UserRole.Patient) + "," + nameof(UserRole.Doctor))]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

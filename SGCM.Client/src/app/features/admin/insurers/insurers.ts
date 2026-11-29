@@ -1,14 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { Observable } from 'rxjs';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { ApiErrorService } from '../../../core/http/api-error.service';
 import { ToastService } from '../../../core/ui/toast.service';
+import { debouncedSearch } from '../../../shared/forms/debounced-search';
+import { BUSY, runGuarded } from '../../../shared/forms/guarded-run';
+import { ServerErrors } from '../../../shared/forms/server-errors';
 import { LoadingButton } from '../../../shared/loading-button/loading-button';
 import { Pagination } from '../../../shared/pagination/pagination';
+import { keepLastValue } from '../../../shared/resource/keep-last-value';
 import { SkeletonTable } from '../../../shared/skeleton/skeleton';
 import { fieldError } from '../../acceso/auth-form';
-import { INSURER_FIELDS, placeError } from '../admin-errors';
+import { INSURER_FIELDS } from '../admin-errors';
 import { AdminInsurer } from '../admin.models';
 import { INSURERS_PAGE_SIZE, InsurersApiService } from './insurers-api.service';
 
@@ -45,7 +49,6 @@ export class InsurersPage {
   private readonly api = inject(InsurersApiService);
   private readonly apiErrors = inject(ApiErrorService);
   private readonly toasts = inject(ToastService);
-  private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly pageSize = INSURERS_PAGE_SIZE;
   protected readonly limits = { name: NAME_MAX, contactPhone: PHONE_MAX, address: ADDRESS_MAX, website: WEBSITE_MAX };
@@ -56,11 +59,14 @@ export class InsurersPage {
     params: () => ({ search: this.search(), pageNumber: this.page() }),
     stream: ({ params }) => this.api.list(params),
   });
+  private readonly kept = keepLastValue(this.results, (error) =>
+    this.toasts.show('error', 'No pudimos actualizar la lista', this.apiErrors.from(error).message),
+  );
+  protected readonly data = this.kept.data;
   protected readonly errorMessage = computed(() => {
-    const error = this.results.error();
+    const error = this.kept.blockingError();
     return error === undefined ? null : this.apiErrors.from(error).message;
   });
-  protected readonly data = computed(() => (this.results.hasValue() ? this.results.value() : undefined));
 
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(NAME_MAX)] }),
@@ -71,13 +77,20 @@ export class InsurersPage {
   });
   protected readonly editing = signal<AdminInsurer | null>(null);
   protected readonly saving = signal(false);
-  protected readonly topError = signal<string | null>(null);
-  protected readonly serverErrors = signal<Readonly<Record<string, string>>>({});
+  private readonly errors = new ServerErrors(INSURER_FIELDS);
+  protected readonly topError = this.errors.topError;
+
+  private readonly searchWithDelay = debouncedSearch(
+    inject(DestroyRef), SEARCH_DEBOUNCE_MS, () => this.search(),
+    (value) => {
+      this.search.set(value);
+      this.page.set(1);
+    },
+  );
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.clearSearchTimer());
     for (const [name, control] of Object.entries(this.form.controls)) {
-      control.valueChanges.subscribe(() => this.clearServerError(name));
+      control.valueChanges.subscribe(() => this.errors.clearField(name));
     }
   }
 
@@ -86,18 +99,11 @@ export class InsurersPage {
     if (name === 'website' && control.touched && control.hasError('website')) {
       return 'Escribe una dirección completa que empiece con http:// o https://.';
     }
-    return this.serverErrors()[name] ?? fieldError(control);
+    return this.errors.forField(name) ?? fieldError(control);
   }
 
   protected onSearch(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.clearSearchTimer();
-    this.searchTimer = setTimeout(() => {
-      if (value !== this.search()) {
-        this.search.set(value);
-        this.page.set(1);
-      }
-    }, SEARCH_DEBOUNCE_MS);
+    this.searchWithDelay((event.target as HTMLInputElement).value);
   }
 
   protected edit(item: AdminInsurer): void {
@@ -109,17 +115,17 @@ export class InsurersPage {
       address: item.address,
       website: item.website ?? '',
     });
-    this.resetErrors();
+    this.errors.clear();
   }
 
   protected cancelEdit(): void {
     this.editing.set(null);
     this.form.reset();
-    this.resetErrors();
+    this.errors.clear();
   }
 
-  protected submit(): void {
-    this.resetErrors();
+  protected async submit(): Promise<void> {
+    this.errors.clear();
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -128,7 +134,7 @@ export class InsurersPage {
     const value = this.form.getRawValue();
     const original = this.editing();
     if (original === null) {
-      this.run(this.api.register(value), 'Proveedor registrado', 'Los pacientes ya pueden elegirlo en su perfil.');
+      await this.run(this.api.register(value), 'Proveedor registrado', 'Los pacientes ya pueden elegirlo en su perfil.');
       return;
     }
 
@@ -137,45 +143,20 @@ export class InsurersPage {
       this.toasts.show('info', 'Sin cambios', 'No modificaste ningún dato del proveedor.');
       return;
     }
-    this.run(this.api.update(original.id, patch), 'Proveedor actualizado', `Guardamos los cambios de ${original.name}.`);
+    await this.run(this.api.update(original.id, patch), 'Proveedor actualizado', `Guardamos los cambios de ${original.name}.`);
   }
 
-  private run(request: Observable<unknown>, title: string, message: string): void {
-    this.saving.set(true);
-    request.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.toasts.show('success', title, message);
-        this.cancelEdit();
-        this.results.reload();
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        const placement = placeError(this.apiErrors.from(error), INSURER_FIELDS);
-        if (placement.field === null) {
-          this.topError.set(placement.message);
-        } else {
-          this.serverErrors.set({ [placement.field]: placement.message });
-        }
-      },
-    });
-  }
-
-  private resetErrors(): void {
-    this.topError.set(null);
-    this.serverErrors.set({});
-  }
-
-  private clearServerError(name: string): void {
-    if (this.serverErrors()[name] !== undefined) {
-      this.serverErrors.update(({ [name]: _removed, ...rest }) => rest);
+  private async run(request: Observable<unknown>, title: string, message: string): Promise<void> {
+    try {
+      if ((await runGuarded(this.saving, request)) === BUSY) {
+        return;
+      }
+    } catch (error: unknown) {
+      this.errors.show(this.apiErrors.from(error));
+      return;
     }
-  }
-
-  private clearSearchTimer(): void {
-    if (this.searchTimer !== null) {
-      clearTimeout(this.searchTimer);
-      this.searchTimer = null;
-    }
+    this.toasts.show('success', title, message);
+    this.cancelEdit();
+    this.results.reload();
   }
 }

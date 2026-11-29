@@ -113,13 +113,12 @@ public sealed class ChangePasswordTests(PostgresFixture database) : ApiIntegrati
         await LoginSuccessfullyAsync(Email, CurrentPassword);
     }
 
-    [Theory]
-    [InlineData(UserRole.Doctor)]
-    [InlineData(UserRole.Administrator)]
-    public async Task Otros_roles_responden_403(UserRole role)
+    [Fact]
+    public async Task El_administrador_responde_403()
     {
         Clock.UtcNow = DateTimeOffset.UtcNow;
-        var token = Factory.Services.GetRequiredService<ITokenService>().CreateAccessToken(1, role, 1, null);
+        var token = Factory.Services.GetRequiredService<ITokenService>()
+            .CreateAccessToken(1, UserRole.Administrator, 1, null);
         Authorize(token.Value);
 
         using var response = await ChangePasswordAsync(CurrentPassword, NewPassword);

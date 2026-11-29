@@ -5,6 +5,7 @@ using SGCM.Data.Application.Abstractions.Security;
 using SGCM.Data.Application.People.Commands.CompleteDoctorProfile;
 using SGCM.Data.Application.People.Commands.UpdateDoctorProfile;
 using SGCM.Data.Application.People.Queries.GetDoctorProfile;
+using SGCM.Data.Application.People.Queries.GetMyDoctorProfile;
 using SGCM.Data.Domain.Common;
 using SGCM.Data.Domain.Identity.Users;
 using SGCM.Web.Api.Infrastructure;
@@ -104,6 +105,28 @@ public sealed class DoctorProfilesController(ILogger<DoctorProfilesController> l
                 exception.GetType().Name, HttpContext.TraceIdentifier);
             return ErrorResult(ProfileCompletionFailed);
         }
+    }
+
+    /// <summary>Devuelve el perfil del médico autenticado, con los datos que puede editar.</summary>
+    /// <remarks>
+    /// Solo para médicos. Trabaja siempre sobre su propio perfil, que sale de la sesión, y no exige que el médico
+    /// esté activo. La respuesta lleva datos personales, así que no se guarda en ninguna caché.
+    /// 404 responde Doctor.NotFound si todavía no completó su perfil.
+    /// </remarks>
+    [HttpGet("me/profile")]
+    [Authorize(Roles = nameof(UserRole.Doctor))]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(MyDoctorProfileResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetMyProfile(
+        [FromServices] IQueryHandler<GetMyDoctorProfileQuery, MyDoctorProfileDto> handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new GetMyDoctorProfileQuery(), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value.ToResponse()) : ErrorResult(result.Error);
     }
 
     /// <summary>Reemplaza los datos profesionales editables del médico autenticado.</summary>

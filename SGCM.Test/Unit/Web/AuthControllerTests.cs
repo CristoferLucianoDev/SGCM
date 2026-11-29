@@ -201,12 +201,15 @@ public sealed class AuthControllerTests
     }
 
     [Fact]
-    public void Cambio_de_contraseña_solo_permite_Patient_sin_paso_pendiente()
+    public void Cambio_de_contraseña_permite_Patient_y_Doctor_sin_paso_pendiente()
     {
         var controller = typeof(AuthController);
         var action = controller.GetMethod(nameof(AuthController.ChangePassword))!;
         action.GetCustomAttribute<HttpPostAttribute>()!.Template.ShouldBe("change-password");
-        action.GetCustomAttribute<AuthorizeAttribute>()!.Roles.ShouldBe(nameof(UserRole.Patient));
+        var roles = action.GetCustomAttribute<AuthorizeAttribute>()!.Roles!.Split(',');
+        roles.ShouldContain(nameof(UserRole.Patient));
+        roles.ShouldContain(nameof(UserRole.Doctor));
+        roles.ShouldNotContain(nameof(UserRole.Administrator));
         action.GetCustomAttribute<AllowPendingStepAttribute>().ShouldBeNull();
         action.GetCustomAttribute<AllowAnonymousAttribute>().ShouldBeNull();
         ShouldForbidStoringResponse(nameof(AuthController.ChangePassword));

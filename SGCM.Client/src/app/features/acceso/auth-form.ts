@@ -4,19 +4,15 @@ import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@ang
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 export const EMAIL_MAX_LENGTH = 254;
-export const PASSWORD_HINT = 'Al menos 8 caracteres, una mayúscula y un número.';
+export const PASSWORD_HINT = 'Al menos 8 caracteres.';
 
-const UPPERCASE = /\p{Lu}/u;
-const DIGIT = /\d/;
-
-/** Valida la regla que el formulario le promete al usuario: 8 caracteres, una mayúscula y un número. */
+/**
+ * Valida la política de contraseñas del backend (`Password`): solo longitud, entre 8 y 128 caracteres,
+ * sin recortar espacios. La mayúscula y el número que antes pedía el formulario no son una regla del backend.
+ */
 export const passwordRules: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
-  const value = control.value as string;
-  if (!value) {
-    return null;
-  }
-  const valid = value.length >= PASSWORD_MIN_LENGTH && UPPERCASE.test(value) && DIGIT.test(value);
-  return valid ? null : { passwordRules: true };
+  // Vacía también es demasiado corta, igual que en el backend (`PasswordTooShort`).
+  return ((control.value as string | null) ?? '').length >= PASSWORD_MIN_LENGTH ? null : { passwordRules: true };
 };
 
 /** Error de grupo cuando el campo y su confirmación no coinciden. */
@@ -32,14 +28,14 @@ export const EMAIL_VALIDATORS: ValidatorFn[] = [
 export const passwordMaxLength: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
   ((control.value as string | null) ?? '').length > PASSWORD_MAX_LENGTH ? { passwordMax: true } : null;
 
-export const NEW_PASSWORD_VALIDATORS: ValidatorFn[] = [Validators.required, passwordRules, passwordMaxLength];
+export const NEW_PASSWORD_VALIDATORS: ValidatorFn[] = [passwordRules, passwordMaxLength];
 
 const MESSAGES: Readonly<Record<string, string>> = {
   required: 'Este campo es obligatorio.',
   email: 'Escribe un correo válido.',
   maxlength: 'El texto es demasiado largo.',
   passwordMax: `La contraseña no puede superar ${PASSWORD_MAX_LENGTH} caracteres.`,
-  passwordRules: 'Usa al menos 8 caracteres, una mayúscula y un número.',
+  passwordRules: `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`,
   mismatch: 'Las contraseñas no coinciden.',
 };
 
@@ -51,6 +47,10 @@ const MESSAGES: Readonly<Record<string, string>> = {
 export function fieldError(control: AbstractControl): string | null {
   if (!control.invalid || !(control.touched || control.dirty)) {
     return null;
+  }
+  const backendMessage: unknown = control.errors?.['backend'];
+  if (typeof backendMessage === 'string') {
+    return backendMessage;
   }
   const key = Object.keys(control.errors ?? {})[0];
   return MESSAGES[key] ?? 'El valor no es válido.';
@@ -67,4 +67,17 @@ export function confirmError(group: AbstractControl, confirmField: string): stri
     return own;
   }
   return group.hasError('mismatch') && confirm.touched ? MESSAGES['mismatch'] : null;
+}
+
+const isBlank = (value: unknown): boolean => typeof value !== 'string' || value.trim() === '';
+
+/** Obligatorio, con el mensaje que da el backend para ese dato. */
+export function backendRequired(message: string): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => (isBlank(control.value) ? { backend: message } : null);
+}
+
+/** Longitud máxima, con el mensaje que da el backend para ese dato. */
+export function backendMaxLength(max: number, message: string): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null =>
+    typeof control.value === 'string' && control.value.length > max ? { backend: message } : null;
 }

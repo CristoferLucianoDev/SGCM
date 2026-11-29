@@ -1,26 +1,59 @@
 <div class="page-head"><div><h1>Mi perfil</h1></div></div>
-<form class="panel pad form-grid" style="max-width: 820px" (submit)="save($event)">
-  <div class="field"><label for="p-nombre">Nombre</label><input class="input" id="p-nombre" [value]="profile.firstName" disabled></div>
-  <div class="field"><label for="p-apellido">Apellido</label><input class="input" id="p-apellido" [value]="profile.lastName" disabled></div>
-  <div class="field"><label for="p-nac">Fecha de nacimiento</label><input class="input" id="p-nac" type="date" [value]="profile.birthDate" disabled></div>
-  <div class="field"><label for="p-tel">Teléfono</label><input class="input" id="p-tel" type="tel" [value]="profile.phone" autocomplete="tel"></div>
-  <div class="field full"><label for="p-dir">Dirección</label><input class="input" id="p-dir" [value]="profile.address" autocomplete="street-address"></div>
-  <div class="field"><label for="p-ec">Contacto de emergencia</label><input class="input" id="p-ec" [value]="profile.emergencyName"></div>
-  <div class="field"><label for="p-ect">Teléfono de emergencia</label><input class="input" id="p-ect" type="tel" [value]="profile.emergencyPhone"></div>
-  <div class="field">
-    <label for="p-seg">Proveedor de seguro</label>
-    <select class="input" id="p-seg" (change)="onInsurerChange($event)">
-      @for (name of insurers; track name) { <option [selected]="name === insurer()">{{ name }}</option> }
-    </select>
+
+@if (loading()) {
+  <div class="panel pad" style="max-width: 820px" aria-busy="true"><p class="muted">Cargando tu perfil…</p></div>
+} @else if (loadError(); as message) {
+  <div class="panel pad state" style="max-width: 820px" role="alert">
+    <p>{{ message }}</p>
+    <button class="btn btn-sm" type="button" (click)="profileResource.reload()">Reintentar</button>
   </div>
-  <div class="field">
-    <label for="p-pol">Número de póliza</label>
-    <input class="input" id="p-pol" [value]="hasInsurer() ? profile.policy : ''" [disabled]="!hasInsurer()" aria-describedby="p-pol-hint">
-    <span class="hint" id="p-pol-hint">Obligatorio si eliges un proveedor</span>
-  </div>
-  <div class="full row">
-    <button class="btn" type="submit">Guardar cambios</button>
-    <button class="btn btn-ghost" type="button" [disabled]="!hasInsurer()" (click)="removeInsurance()">Quitar seguro</button>
-    <a class="btn btn-ghost" routerLink="/cambiar-clave">Cambiar contraseña</a>
-  </div>
-</form>
+} @else if (profile(); as saved) {
+  <form class="panel pad form-grid" style="max-width: 820px" [formGroup]="form" (submit)="save($event)" novalidate>
+    @if (topError(); as message) {
+      <div class="notice notice-error full" role="alert">{{ message }}</div>
+    }
+    <div class="field"><label for="p-nombre">Nombre</label><input class="input" id="p-nombre" [value]="saved.firstName" disabled></div>
+    <div class="field"><label for="p-apellido">Apellido</label><input class="input" id="p-apellido" [value]="saved.lastName" disabled></div>
+    <div class="field"><label for="p-nac">Fecha de nacimiento</label><input class="input" id="p-nac" type="date" [value]="saved.birthDate" disabled></div>
+    <div class="field"><label for="p-mail">Correo</label><input class="input" id="p-mail" type="email" [value]="saved.email" disabled></div>
+    <div class="field">
+      <label for="p-tel">Teléfono</label>
+      <input class="input" id="p-tel" type="tel" formControlName="phoneNumber" autocomplete="tel" [class.is-invalid]="err('phoneNumber')" [attr.aria-invalid]="err('phoneNumber') ? 'true' : null" [attr.aria-describedby]="err('phoneNumber') ? 'p-tel-err' : null">
+      @if (err('phoneNumber'); as message) { <span class="error" id="p-tel-err" role="alert">{{ message }}</span> }
+    </div>
+    <div class="field full">
+      <label for="p-dir">Dirección</label>
+      <input class="input" id="p-dir" formControlName="address" autocomplete="street-address" [class.is-invalid]="err('address')" [attr.aria-invalid]="err('address') ? 'true' : null" [attr.aria-describedby]="err('address') ? 'p-dir-err' : null">
+      @if (err('address'); as message) { <span class="error" id="p-dir-err" role="alert">{{ message }}</span> }
+    </div>
+    <div class="field">
+      <label for="p-ec">Contacto de emergencia</label>
+      <input class="input" id="p-ec" formControlName="emergencyContactName" [class.is-invalid]="err('emergencyContactName')" [attr.aria-invalid]="err('emergencyContactName') ? 'true' : null" [attr.aria-describedby]="err('emergencyContactName') ? 'p-ec-err' : null">
+      @if (err('emergencyContactName'); as message) { <span class="error" id="p-ec-err" role="alert">{{ message }}</span> }
+    </div>
+    <div class="field">
+      <label for="p-ect">Teléfono de emergencia</label>
+      <input class="input" id="p-ect" type="tel" formControlName="emergencyContactPhone" [class.is-invalid]="err('emergencyContactPhone')" [attr.aria-invalid]="err('emergencyContactPhone') ? 'true' : null" [attr.aria-describedby]="err('emergencyContactPhone') ? 'p-ect-err' : null">
+      @if (err('emergencyContactPhone'); as message) { <span class="error" id="p-ect-err" role="alert">{{ message }}</span> }
+    </div>
+    <div class="field">
+      <label for="p-seg">Proveedor de seguro</label>
+      <select class="input" id="p-seg" formControlName="insuranceProviderId" [class.is-invalid]="err('insuranceProviderId')" [attr.aria-invalid]="err('insuranceProviderId') ? 'true' : null" [attr.aria-describedby]="err('insuranceProviderId') ? 'p-seg-err' : null">
+        <option value="">Sin seguro</option>
+        @for (item of insurerOptions(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+      </select>
+      @if (err('insuranceProviderId'); as message) { <span class="error" id="p-seg-err" role="alert">{{ message }}</span> }
+    </div>
+    <div class="field">
+      <label for="p-pol">Número de póliza</label>
+      <input class="input" id="p-pol" formControlName="policyNumber" [class.is-invalid]="err('policyNumber')" [attr.aria-invalid]="err('policyNumber') ? 'true' : null" [attr.aria-describedby]="err('policyNumber') ? 'p-pol-hint p-pol-err' : 'p-pol-hint'">
+      <span class="hint" id="p-pol-hint">Obligatorio si eliges un proveedor</span>
+      @if (err('policyNumber'); as message) { <span class="error" id="p-pol-err" role="alert">{{ message }}</span> }
+    </div>
+    <div class="full row">
+      <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Guardando">Guardar cambios</button>
+      <button class="btn btn-ghost" type="button" [disabled]="saved.insuranceProvider === null || saving() || removing()" (click)="removeInsurance()">Quitar seguro</button>
+      <a class="btn btn-ghost" routerLink="/cambiar-clave">Cambiar contraseña</a>
+    </div>
+  </form>
+}

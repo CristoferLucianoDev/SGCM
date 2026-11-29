@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { HistoryEntry } from '../mock/history.mock';
+import { HistoryEntry } from './history-entry';
 import { SkeletonRows } from '../skeleton/skeleton';
 
 /** Línea de tiempo del historial médico: una fila por consulta, con sus versiones anteriores. */

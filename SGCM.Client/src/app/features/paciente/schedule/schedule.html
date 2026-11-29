@@ -13,86 +13,103 @@
 @switch (step()) {
   @case (1) {
     <div class="book-grid">
-      <form class="panel filters" (submit)="$event.preventDefault()">
+      <div class="panel filters">
         <div class="field">
           <label for="b-esp">Especialidad</label>
-          <select class="input" id="b-esp" aria-describedby="b-esp-hint">@for (name of specialties; track name) { <option>{{ name }}</option> }</select>
+          <select class="input" id="b-esp" aria-describedby="b-esp-hint" (change)="onSpecialtyChange($event)">
+            <option value="" [selected]="specialtyId() === null">Elige una especialidad</option>
+            @for (item of specialtyOptions(); track item.id) { <option [value]="item.id" [selected]="item.id === specialtyId()">{{ item.name }}</option> }
+          </select>
           <span class="hint" id="b-esp-hint">Obligatoria</span>
+          @if (specialties.error()) { <span class="error" role="alert">No pudimos cargar las especialidades. <button class="link-btn" type="button" (click)="specialties.reload()">Reintentar</button></span> }
         </div>
         <div class="field">
           <label for="b-prov">Provincia</label>
-          <select class="input" id="b-prov" aria-describedby="b-prov-hint">@for (name of provinces; track name) { <option [selected]="name === 'Distrito Nacional'">{{ name }}</option> }</select>
+          <select class="input" id="b-prov" aria-describedby="b-prov-hint" (change)="onProvinceChange($event)">
+            <option value="" [selected]="provinceId() === null">Cualquiera</option>
+            @for (item of provinceOptions(); track item.id) { <option [value]="item.id" [selected]="item.id === provinceId()">{{ item.name }}</option> }
+          </select>
           <span class="hint" id="b-prov-hint">Opcional</span>
         </div>
         <div class="field">
           <label for="b-mun">Municipio</label>
-          <select class="input" id="b-mun" aria-describedby="b-mun-hint">@for (name of municipalities; track name) { <option>{{ name }}</option> }</select>
+          <select class="input" id="b-mun" aria-describedby="b-mun-hint" [disabled]="provinceId() === null" (change)="onMunicipalityChange($event)">
+            <option value="" [selected]="municipalityId() === null">Cualquiera</option>
+            @for (item of municipalityOptions(); track item.id) { <option [value]="item.id" [selected]="item.id === municipalityId()">{{ item.name }}</option> }
+          </select>
           <span class="hint" id="b-mun-hint">Opcional, solo los de la provincia elegida</span>
         </div>
-        <button class="btn btn-ghost" type="submit">Aplicar filtros</button>
-      </form>
+      </div>
 
       <div class="panel">
-        <div class="choice-list" role="radiogroup" aria-label="Médico">
-          <label class="choice">
-            <div class="any-doc">
-              <div class="avatar any" aria-hidden="true">?</div>
-              <div><h2 class="h3">Cualquier médico disponible</h2><p class="muted small">Te asignamos un médico con el horario que elijas.</p></div>
-            </div>
-            <span class="fee"></span>
-            <input type="radio" name="doc" [checked]="doctorId() === anyDoctorId" (change)="onDoctorChange(anyDoctorId)">
-          </label>
-          @for (doctor of doctors; track doctor.id) {
+        @if (specialtyId() === null) {
+          <div class="state"><p>Elige una especialidad para ver a los médicos disponibles.</p></div>
+        } @else if (doctorsError(); as message) {
+          <div class="state" role="alert">
+            <p>{{ message }}</p>
+            <button class="btn btn-sm" type="button" (click)="doctors.reload()">Reintentar</button>
+          </div>
+        } @else if (doctors.isLoading() && !doctors.hasValue()) {
+          <app-skeleton-rows [count]="3" />
+        } @else {
+          <div class="choice-list" role="radiogroup" aria-label="Médico">
             <label class="choice">
               <div class="any-doc">
-                <div class="avatar" aria-hidden="true">{{ doctor.initials }}</div>
-                <div>
-                  <h2 class="h3">{{ doctor.name }}</h2>
-                  <div class="doc-meta">@for (item of doctor.meta; track item) { <span>{{ item }}</span> }</div>
-                  <p class="bio">{{ doctor.bio }}</p>
-                </div>
+                <div class="avatar any" aria-hidden="true">?</div>
+                <div><h2 class="h3">Cualquier médico disponible</h2><p class="muted small">Te asignamos un médico con el horario que elijas.</p></div>
               </div>
-              <div class="fee">{{ doctor.fee }}<span>por consulta</span></div>
-              <input type="radio" name="doc" [checked]="doctorId() === doctor.id" (change)="onDoctorChange(doctor.id)">
+              <span class="fee"></span>
+              <input type="radio" name="doc" [checked]="doctorId() === null" (change)="chooseDoctor(null)">
             </label>
+            @for (doctor of doctorList(); track doctor.id) {
+              <label class="choice">
+                <div class="any-doc">
+                  <div class="avatar" aria-hidden="true">{{ initialsOf(doctor.fullName) }}</div>
+                  <div>
+                    <h2 class="h3">{{ doctor.fullName }}</h2>
+                    <div class="doc-meta"><span>{{ specialtyNames(doctor) }}</span><span>{{ doctor.municipality.name }}, {{ doctor.province.name }}</span></div>
+                  </div>
+                </div>
+                <div class="fee">{{ formatFee(doctor.consultationFee) }}<span>por consulta</span></div>
+                <input type="radio" name="doc" [checked]="doctorId() === doctor.id" (change)="chooseDoctor(doctor.id)">
+              </label>
+            } @empty {
+              <p class="muted small pad">No encontramos médicos con esos filtros. Puedes elegir "cualquier médico" para ver los horarios libres.</p>
+            }
+          </div>
+        }
+        <div class="pager topline">
+          @if (doctors.hasValue() && doctors.value().totalCount > doctorPageSize) {
+            <app-pagination [total]="doctors.value().totalCount" [pageSize]="doctorPageSize" unit="médicos" [page]="doctorPage()" (pageChange)="doctorPage.set($event)" />
+          } @else {
+            <span></span>
           }
+          <button class="btn" type="button" [disabled]="specialtyId() === null" (click)="goToSlots()">Ver horarios</button>
         </div>
-        <div class="pager topline"><span>Página 1 de 1</span><button class="btn" type="button" (click)="setStep(2)">Ver horarios</button></div>
       </div>
     </div>
   }
 
   @case (2) {
     <div class="panel">
-      <div class="slots-toolbar">
-        <div><strong>Cardiología, cualquier médico</strong><div class="small muted">Distrito Nacional</div></div>
-        <div class="row">
-          <button type="button" class="icon-btn" aria-label="Semana anterior" [disabled]="!hasPrevWeek()" (click)="moveWeek(-1)"><svg aria-hidden="true"><use href="#i-left" /></svg></button>
-          <span class="range" aria-live="polite">{{ week().range }}</span>
-          <button type="button" class="icon-btn" aria-label="Semana siguiente" [disabled]="!hasNextWeek()" (click)="moveWeek(1)"><svg aria-hidden="true"><use href="#i-right" /></svg></button>
+      <div class="slots-head">
+        <strong>{{ chosenDoctor()?.fullName ?? 'Cualquier médico disponible' }}</strong>
+      </div>
+      @if (slotsError(); as message) {
+        <div class="state" role="alert">
+          <p>{{ message }}</p>
+          <button class="btn btn-sm" type="button" (click)="slots.reload()">Reintentar</button>
         </div>
-      </div>
-      <div class="week-slots" [class.is-skel]="loadingSlots()" [attr.aria-busy]="loadingSlots()">
-        @for (day of daysWithSlots(); track day.label) {
-          <div>
-            <h3>{{ day.label }}<span>{{ day.month }}</span></h3>
-            @for (hour of day.hours; track hour) {
-              <button
-                type="button" class="slot" [class.is-selected]="selectedSlot() === slotKey(day.label, hour)"
-                [attr.aria-pressed]="selectedSlot() === slotKey(day.label, hour)"
-                (click)="selectedSlot.set(slotKey(day.label, hour))"
-              >{{ hour }}<small>hasta {{ endHour(hour) }}</small></button>
-            }
-          </div>
-        } @empty {
-          <div class="week-empty">No hay horarios libres esta semana.</div>
-        }
-      </div>
+      } @else {
+        <app-slot-picker [slots]="slotList()" [(selected)]="selectedSlot" [loading]="slots.isLoading()" />
+      }
       <div class="pager topline">
-        <span>Cada cita dura {{ appointmentHours }} horas y empieza en hora en punto.</span>
+        <span>
+          @if (durationHours(); as hours) { Cada cita dura {{ hours }} {{ hours === 1 ? 'hora' : 'horas' }}. } @else { Elige el horario que mejor te quede. }
+        </span>
         <div class="row">
           <button class="btn btn-ghost" type="button" (click)="setStep(1)">Cambiar médico</button>
-          <button class="btn" type="button" (click)="setStep(3)">Continuar</button>
+          <button class="btn" type="button" [disabled]="selectedSlot() === null" (click)="goToConfirm()">Continuar</button>
         </div>
       </div>
     </div>
@@ -102,26 +119,35 @@
     <div class="two-col">
       <form class="panel pad confirm-form" (submit)="request($event)">
         <h2>Motivo de consulta</h2>
+        @if (topError(); as message) {
+          <div class="notice notice-error" role="alert">{{ message }}</div>
+        }
         <div class="field">
           <label for="motivo">Cuéntale al médico por qué quieres la cita</label>
-          <textarea class="input" id="motivo" [maxLength]="reasonMax" [value]="reason()" aria-describedby="motivo-hint" (input)="onReasonInput($event)"></textarea>
-          <span class="hint" id="motivo-hint">{{ reason().length }} de {{ reasonMax }} caracteres. Opcional.</span>
+          <textarea class="input" id="motivo" [maxLength]="reasonMax" [formControl]="reason" [class.is-invalid]="reasonError()" [attr.aria-invalid]="reasonError() ? 'true' : null" [attr.aria-describedby]="reasonError() ? 'motivo-hint motivo-err' : 'motivo-hint'"></textarea>
+          <span class="hint" id="motivo-hint">{{ reason.value.length }} de {{ reasonMax }} caracteres. Opcional.</span>
+          @if (reasonError(); as message) { <span class="error" id="motivo-err" role="alert">{{ message }}</span> }
         </div>
-        <div class="notice">La cita queda <strong>pendiente</strong> hasta que el médico la confirme. Tiene 48 horas para responder; si no lo hace, la solicitud vence. Te escribimos cuando cambie de estado.</div>
+        <div class="notice">La cita queda <strong>pendiente</strong> hasta que el médico la confirme. Te escribimos cuando cambie de estado.</div>
+        @if (assignmentError(); as message) {
+          <div class="notice notice-error" role="alert">{{ message }} <button class="link-btn" type="button" (click)="assignment.reload()">Reintentar</button></div>
+        }
         <div class="row">
-          <button class="btn" type="submit">Solicitar cita</button>
-          <button class="btn btn-ghost" type="button" (click)="setStep(2)">Cambiar horario</button>
+          <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Solicitando" [disabled]="recap()?.doctorName == null">Solicitar cita</button>
+          <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="setStep(2)">Cambiar horario</button>
         </div>
       </form>
       <aside class="panel pad recap">
         <h2 class="h3">Resumen</h2>
-        <dl>
-          <dt>Especialidad</dt><dd>{{ recap.specialty }}</dd>
-          <dt>Fecha</dt><dd>{{ recap.date }}</dd>
-          <dt>Hora</dt><dd>{{ recap.time }}</dd>
-          <dt>Médico asignado</dt><dd>{{ recap.doctor }}</dd>
-          <dt>Tarifa</dt><dd>{{ recap.fee }}</dd>
-        </dl>
+        @if (recap(); as r) {
+          <dl>
+            <dt>Especialidad</dt><dd>{{ r.specialty }}</dd>
+            <dt>Fecha</dt><dd>{{ r.date }}</dd>
+            <dt>Hora</dt><dd>{{ r.time }}</dd>
+            <dt>Médico asignado</dt><dd>{{ r.doctorName ?? (assignment.isLoading() ? 'Buscando médico…' : 'Sin asignar') }}</dd>
+            <dt>Tarifa</dt><dd>{{ r.fee === null ? '—' : formatFee(r.fee) }}</dd>
+          </dl>
+        }
       </aside>
     </div>
   }

@@ -1,4 +1,5 @@
-import { INSURER_FIELDS, placeError, SPECIALTY_FIELDS } from './admin-errors';
+import { placeError } from '../../shared/forms/place-error';
+import { INSURER_FIELDS, SPECIALTY_FIELDS } from './admin-errors';
 
 const error = (code: string | null, status = 400) => ({ status, code, message: 'Mensaje de la API.' });
 
