@@ -1,0 +1,33 @@
+<div class="field">
+  <label [for]="inputId()">{{ label() }}</label>
+  <div class="input-icon" [class.is-invalid]="error()">
+    <svg aria-hidden="true"><use [attr.href]="'#' + icon()" /></svg>
+    <input
+      [id]="inputId()"
+      [type]="inputType()"
+      [formControl]="control()"
+      [attr.autocomplete]="autocomplete()"
+      [attr.placeholder]="placeholder() || null"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="error() ? 'true' : null"
+    />
+    @if (type() === 'password') {
+      <button
+        type="button"
+        class="pw-toggle"
+        [attr.aria-label]="revealed() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+        [attr.aria-controls]="inputId()"
+        [attr.aria-pressed]="revealed()"
+        (click)="toggleReveal()"
+      >
+        <svg aria-hidden="true"><use [attr.href]="revealed() ? '#i-eye-off' : '#i-eye'" /></svg>
+      </button>
+    }
+  </div>
+  @if (hint(); as text) {
+    <span class="hint" [id]="inputId() + '-hint'">{{ text }}</span>
+  }
+  @if (error(); as message) {
+    <span class="error" [id]="inputId() + '-error'" role="alert">{{ message }}</span>
+  }
+</div>

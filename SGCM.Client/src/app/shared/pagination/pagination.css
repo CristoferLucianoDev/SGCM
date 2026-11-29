@@ -1,0 +1,9 @@
+.pagination { display: flex; align-items: center; gap: .25rem; flex-wrap: wrap; }
+.pagination button { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 44px; height: 44px; padding: 0 .6rem; border: 1px solid transparent; background: none; border-radius: 8px; color: var(--ink); font-weight: 600; font-size: .875rem; cursor: pointer; transition: background-color .15s, color .15s; }
+.pagination button:hover:not([disabled]):not([aria-current]) { background: var(--line-soft); }
+.pagination button[aria-current="page"] { background: var(--pine); color: #fff; }
+.pagination button[disabled] { color: #A9B6B2; cursor: default; }
+.pagination .pg-step { border-color: var(--line); }
+.pagination .pg-step svg { width: 14px; height: 14px; }
+.pagination .pg-gap { min-width: 24px; text-align: center; color: var(--ink-soft); }
+@media (max-width: 600px) { .pagination .pg-label { display: none; } }

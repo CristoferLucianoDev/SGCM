@@ -1,0 +1,33 @@
+<div class="page-head"><div><h1>Plantillas de recordatorio</h1></div></div>
+
+<div class="two-col">
+  <div class="panel">
+    <div class="panel-head"><h2 class="h3">Mis plantillas</h2></div>
+    @if (loading()) {
+      <app-skeleton-rows [count]="4" [avatar]="false" />
+    } @else {
+      <ul class="catalog">
+        @for (item of templates; track item.name) {
+          <li>
+            <div><strong>{{ item.name }}</strong><div class="small muted">Asunto: {{ item.subject }}</div></div>
+            <div class="row">
+              <button class="btn btn-ghost btn-sm" type="button">Editar</button>
+              <button class="btn btn-danger btn-sm" type="button" (click)="deactivate()">Desactivar</button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+  <form class="panel pad" style="display: grid; gap: 1rem" (submit)="save($event)">
+    <h2 class="h3">Nueva plantilla</h2>
+    <div class="field"><label for="t-n">Nombre</label><input class="input" id="t-n"></div>
+    <div class="field"><label for="t-s">Asunto</label><input class="input" id="t-s"></div>
+    <div class="field">
+      <label for="t-b">Mensaje</label>
+      <textarea class="input" id="t-b" aria-describedby="t-b-hint" [value]="newBody"></textarea>
+      <span class="hint" id="t-b-hint">{{ hint }}</span>
+    </div>
+    <button class="btn" type="submit">Guardar plantilla</button>
+  </form>
+</div>

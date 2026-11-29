@@ -1,0 +1,30 @@
+<div class="page-head"><div><h1>Especialidades</h1></div></div>
+
+<div class="two-col">
+  <div class="panel">
+    <div class="panel-head">
+      <input class="input" type="search" placeholder="Buscar especialidad" style="max-width: 320px" aria-label="Buscar especialidad">
+    </div>
+    @if (loading()) {
+      <app-skeleton-rows [count]="4" [avatar]="false" />
+    } @else {
+      <ul class="catalog">
+        @for (item of items; track item.name) {
+          <li>
+            <div><strong>{{ item.name }}</strong><div class="small muted">{{ item.description }}</div></div>
+            <div class="row">
+              <button class="btn btn-ghost btn-sm" type="button">Editar</button>
+              <label class="switch"><input type="checkbox" [checked]="item.active" [attr.aria-label]="item.name + ' activa'"><span></span></label>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+  <form class="panel pad" style="display: grid; gap: 1rem" (submit)="create($event)">
+    <h2 class="h3">Nueva especialidad</h2>
+    <div class="field"><label for="e-n">Nombre</label><input class="input" id="e-n"></div>
+    <div class="field"><label for="e-d">Descripción</label><textarea class="input" id="e-d"></textarea></div>
+    <button class="btn" type="submit">Crear especialidad</button>
+  </form>
+</div>

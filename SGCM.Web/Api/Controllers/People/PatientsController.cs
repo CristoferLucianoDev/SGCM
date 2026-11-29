@@ -24,6 +24,10 @@ public sealed class PatientsController : ApiControllerBase
     /// Es el único endpoint que admite el paso pendiente PatientProfile.
     /// 400 si un dato no es válido o el proveedor de seguros no existe o está inactivo.
     /// 409 si el paciente ya tiene perfil.
+    /// X-SGCM-Session con el valor cookie (sin distinguir mayúsculas y con espacios exteriores)
+    /// activa el modo cookie: el refresh token se escribe en la cookie sgcm_refresh y se omite del
+    /// cuerpo. Ausente conserva la respuesta de siempre; valores vacíos, desconocidos o múltiples
+    /// responden 400 antes del comando.
     /// </remarks>
     [HttpPost("profile")]
     [Authorize(Roles = nameof(UserRole.Patient))]
@@ -38,13 +42,19 @@ public sealed class PatientsController : ApiControllerBase
         [FromServices] ICommandHandler<CompletePatientProfileCommand, SessionTokens> handler,
         CancellationToken cancellationToken)
     {
+        var mode = RefreshTokenCookie.ReadMode(Request);
+        if (mode.IsFailure) return ErrorResult(mode.Error);
+
         var userAgent = Request.Headers.UserAgent.ToString();
         var deviceName = string.IsNullOrEmpty(userAgent) ? null : userAgent;
         var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
 
         var result = await handler.HandleAsync(request.ToCommand(deviceName, ipAddress), cancellationToken);
 
-        return result.IsSuccess ? Ok(result.Value.ToResponse()) : ErrorResult(result.Error);
+        if (result.IsFailure) return ErrorResult(result.Error);
+
+        if (mode.Value) RefreshTokenCookie.Write(Response, result.Value);
+        return Ok(result.Value.ToResponse(cookieMode: mode.Value));
     }
 
     /// <summary>

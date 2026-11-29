@@ -122,7 +122,7 @@ public sealed class AuthControllerTests
         var handler = Substitute.For<ICommandHandler<ChangeTemporaryPasswordCommand, SessionTokens>>();
         handler.HandleAsync(Arg.Any<ChangeTemporaryPasswordCommand>(), Arg.Any<CancellationToken>()).Returns(Tokens);
         using var cancellation = new CancellationTokenSource();
-        var result = await new AuthController().ChangeTemporaryPassword(new("NuevaClave123"), handler, cancellation.Token);
+        var result = await Controller().ChangeTemporaryPassword(new("NuevaClave123"), handler, cancellation.Token);
         var response = result.ShouldBeOfType<OkObjectResult>().Value.ShouldBeOfType<LoginResponse>();
         response.RequiresTwoFactor.ShouldBeFalse();
         response.AccessToken.ShouldBe(Tokens.AccessToken.Value);
@@ -146,7 +146,7 @@ public sealed class AuthControllerTests
         };
         var handler = Substitute.For<ICommandHandler<ChangeTemporaryPasswordCommand, SessionTokens>>();
         handler.HandleAsync(Arg.Any<ChangeTemporaryPasswordCommand>(), Arg.Any<CancellationToken>()).Returns(error);
-        var result = await new AuthController().ChangeTemporaryPassword(new("NuevaClave123"), handler, CancellationToken.None);
+        var result = await Controller().ChangeTemporaryPassword(new("NuevaClave123"), handler, CancellationToken.None);
         ShouldBeProblem(result, status).Extensions["code"].ShouldBe(error.Code);
     }
 
@@ -172,7 +172,7 @@ public sealed class AuthControllerTests
         handler.HandleAsync(Arg.Any<ChangePasswordCommand>(), Arg.Any<CancellationToken>()).Returns(Unit.Value);
         using var cancellation = new CancellationTokenSource();
 
-        var result = await new AuthController().ChangePassword(
+        var result = await Controller().ChangePassword(
             new("ClaveActual123", "ClaveNueva123"), handler, cancellation.Token);
 
         result.ShouldBeOfType<NoContentResult>();
@@ -194,7 +194,7 @@ public sealed class AuthControllerTests
         var handler = Substitute.For<ICommandHandler<ChangePasswordCommand, Unit>>();
         handler.HandleAsync(Arg.Any<ChangePasswordCommand>(), Arg.Any<CancellationToken>()).Returns(error);
 
-        var result = await new AuthController().ChangePassword(
+        var result = await Controller().ChangePassword(
             new("ClaveActual123", "ClaveNueva123"), handler, CancellationToken.None);
 
         ShouldBeProblem(result, status).Extensions["code"].ShouldBe(error.Code);
@@ -234,7 +234,7 @@ public sealed class AuthControllerTests
     {
         RefreshReturns(Result<RefreshSessionResult>.Success(RefreshSessionResult.Renewed(Tokens)));
 
-        var result = await new AuthController().Refresh(
+        var result = await Controller().Refresh(
             new RefreshSessionRequest(RefreshToken), _refreshHandler);
 
         var response = result.ShouldBeOfType<OkObjectResult>();
@@ -249,7 +249,7 @@ public sealed class AuthControllerTests
     {
         RefreshReturns(Result<RefreshSessionResult>.Success(RefreshSessionResult.Revoked()));
 
-        await new AuthController().Refresh(new RefreshSessionRequest(RefreshToken), _refreshHandler);
+        await Controller().Refresh(new RefreshSessionRequest(RefreshToken), _refreshHandler);
 
         await _refreshHandler.Received(1).HandleAsync(Arg.Any<RefreshSessionCommand>(), CancellationToken.None);
     }
@@ -259,7 +259,7 @@ public sealed class AuthControllerTests
     {
         RefreshReturns(Result<RefreshSessionResult>.Success(RefreshSessionResult.Revoked()));
 
-        var result = await new AuthController().Refresh(
+        var result = await Controller().Refresh(
             new RefreshSessionRequest(RefreshToken), _refreshHandler);
 
         var problem = ShouldBeProblem(result, UnauthorizedStatus);
@@ -272,7 +272,7 @@ public sealed class AuthControllerTests
     {
         RefreshReturns(Result<RefreshSessionResult>.Failure(UserErrors.SessionInvalid));
 
-        var result = await new AuthController().Refresh(
+        var result = await Controller().Refresh(
             new RefreshSessionRequest(RefreshToken), _refreshHandler);
 
         var problem = ShouldBeProblem(result, UnauthorizedStatus);
@@ -284,7 +284,7 @@ public sealed class AuthControllerTests
     {
         RefreshReturns(Result<RefreshSessionResult>.Failure(UserErrors.RefreshTokenRequired));
 
-        var result = await new AuthController().Refresh(
+        var result = await Controller().Refresh(
             new RefreshSessionRequest(string.Empty), _refreshHandler);
 
         var problem = ShouldBeProblem(result, BadRequestStatus);
@@ -296,7 +296,7 @@ public sealed class AuthControllerTests
     {
         LogoutReturns(Result<Unit>.Success(Unit.Value));
 
-        var result = await new AuthController().Logout(
+        var result = await Controller().Logout(
             new LogoutRequest(RefreshToken), _logoutHandler);
 
         result.ShouldBeOfType<NoContentResult>().StatusCode.ShouldBe(NoContentStatus);
@@ -308,7 +308,7 @@ public sealed class AuthControllerTests
     {
         LogoutReturns(Result<Unit>.Success(Unit.Value));
 
-        await new AuthController().Logout(new LogoutRequest(RefreshToken), _logoutHandler);
+        await Controller().Logout(new LogoutRequest(RefreshToken), _logoutHandler);
 
         await _logoutHandler.Received(1).HandleAsync(Arg.Any<LogoutCommand>(), CancellationToken.None);
     }
@@ -318,7 +318,7 @@ public sealed class AuthControllerTests
     {
         LogoutReturns(Result<Unit>.Failure(UserErrors.RefreshTokenRequired));
 
-        var result = await new AuthController().Logout(
+        var result = await Controller().Logout(
             new LogoutRequest(string.Empty), _logoutHandler);
 
         var problem = ShouldBeProblem(result, BadRequestStatus);
@@ -351,6 +351,221 @@ public sealed class AuthControllerTests
 
     private void LogoutReturns(Result<Unit> result) =>
         _logoutHandler.HandleAsync(Arg.Any<LogoutCommand>(), Arg.Any<CancellationToken>()).Returns(result);
+
+    private const string CookieMode = SessionModeHeader.Cookie;
+    private const string CookieToken = "refresh-de-la-cookie";
+    private const string InvalidSessionModeCode = "Request.InvalidSessionMode";
+
+    private static AuthController Controller(StringValues? sessionMode = null, string? cookie = null)
+    {
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("203.0.113.10");
+        if (sessionMode.HasValue) context.Request.Headers[SessionModeHeader.Name] = sessionMode.Value;
+        if (cookie is not null) context.Request.Headers.Cookie = $"{RefreshTokenCookie.Name}={cookie}";
+        return new AuthController { ControllerContext = new ControllerContext { HttpContext = context } };
+    }
+
+    private static string[] SetCookies(ControllerBase controller) =>
+        controller.Response.Headers.SetCookie.OfType<string>().ToArray();
+
+    private static void ShouldHaveWrittenCookieWith(ControllerBase controller, string refreshToken)
+    {
+        var header = SetCookies(controller).ShouldHaveSingleItem();
+        header.ShouldStartWith($"{RefreshTokenCookie.Name}={refreshToken};");
+        header.ShouldNotContain("1970");
+    }
+
+    private static void ShouldHaveDeletedCookie(ControllerBase controller)
+    {
+        var header = SetCookies(controller).ShouldHaveSingleItem();
+        header.ShouldStartWith($"{RefreshTokenCookie.Name}=;");
+        header.ShouldContain("1970");
+    }
+
+    [Fact]
+    public async Task Login_en_modo_cookie_escribe_la_cookie_y_omite_el_refresh_token_del_cuerpo()
+    {
+        var controller = Controller(new StringValues("  COOKIE  "));
+        var handler = Substitute.For<ICommandHandler<LoginCommand, LoginResult>>();
+        handler.HandleAsync(Arg.Any<LoginCommand>(), Arg.Any<CancellationToken>()).Returns(LoginResult.Authenticated(Tokens));
+
+        var result = await controller.Login(new("paciente@correo.com", "Clave123"), handler, CancellationToken.None);
+
+        var body = result.ShouldBeOfType<OkObjectResult>().Value.ShouldBeOfType<LoginResponse>();
+        body.RefreshToken.ShouldBeNull();
+        body.AccessToken.ShouldBe(Tokens.AccessToken.Value);
+        ShouldHaveWrittenCookieWith(controller, Tokens.RefreshToken);
+    }
+
+    [Fact]
+    public async Task Login_con_segundo_factor_pendiente_en_modo_cookie_no_escribe_cookie()
+    {
+        var controller = Controller(new StringValues(CookieMode));
+        var handler = Substitute.For<ICommandHandler<LoginCommand, LoginResult>>();
+        handler.HandleAsync(Arg.Any<LoginCommand>(), Arg.Any<CancellationToken>()).Returns(LoginResult.TwoFactorRequired());
+
+        var result = await controller.Login(new("paciente@correo.com", "Clave123"), handler, CancellationToken.None);
+
+        result.ShouldBeOfType<OkObjectResult>().Value.ShouldBeOfType<LoginResponse>().RequiresTwoFactor.ShouldBeTrue();
+        SetCookies(controller).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Login_sin_el_encabezado_conserva_el_refresh_token_en_el_cuerpo_y_no_escribe_cookie()
+    {
+        var controller = Controller();
+        var handler = Substitute.For<ICommandHandler<LoginCommand, LoginResult>>();
+        handler.HandleAsync(Arg.Any<LoginCommand>(), Arg.Any<CancellationToken>()).Returns(LoginResult.Authenticated(Tokens));
+
+        var result = await controller.Login(new("paciente@correo.com", "Clave123"), handler, CancellationToken.None);
+
+        result.ShouldBeOfType<OkObjectResult>().Value.ShouldBeOfType<LoginResponse>().RefreshToken.ShouldBe(Tokens.RefreshToken);
+        SetCookies(controller).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Cambio_temporal_en_modo_cookie_escribe_la_cookie_y_omite_el_refresh_token_del_cuerpo()
+    {
+        var controller = Controller(new StringValues(CookieMode));
+        var handler = Substitute.For<ICommandHandler<ChangeTemporaryPasswordCommand, SessionTokens>>();
+        handler.HandleAsync(Arg.Any<ChangeTemporaryPasswordCommand>(), Arg.Any<CancellationToken>()).Returns(Tokens);
+
+        var result = await controller.ChangeTemporaryPassword(new("NuevaClave123"), handler, CancellationToken.None);
+
+        result.ShouldBeOfType<OkObjectResult>().Value.ShouldBeOfType<LoginResponse>().RefreshToken.ShouldBeNull();
+        ShouldHaveWrittenCookieWith(controller, Tokens.RefreshToken);
+    }
+
+    [Fact]
+    public async Task Refresh_en_modo_cookie_usa_la_cookie_escribe_la_nueva_y_omite_el_token_del_cuerpo()
+    {
+        var controller = Controller(new StringValues(CookieMode), CookieToken);
+        RefreshReturns(Result<RefreshSessionResult>.Success(RefreshSessionResult.Renewed(Tokens)));
+
+        var result = await controller.Refresh(null, _refreshHandler);
+
+        var body = result.ShouldBeOfType<OkObjectResult>().Value.ShouldBeOfType<RefreshSessionResponse>();
+        body.RefreshToken.ShouldBeNull();
+        body.AccessToken.ShouldBe(Tokens.AccessToken.Value);
+        ShouldHaveWrittenCookieWith(controller, Tokens.RefreshToken);
+        await _refreshHandler.Received(1).HandleAsync(new RefreshSessionCommand(CookieToken), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Refresh_en_modo_cookie_prefiere_el_token_del_cuerpo_sobre_el_de_la_cookie()
+    {
+        var controller = Controller(new StringValues(CookieMode), CookieToken);
+        RefreshReturns(Result<RefreshSessionResult>.Success(RefreshSessionResult.Renewed(Tokens)));
+
+        await controller.Refresh(new RefreshSessionRequest(RefreshToken), _refreshHandler);
+
+        await _refreshHandler.Received(1).HandleAsync(new RefreshSessionCommand(RefreshToken), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Refresh_sin_el_encabezado_ignora_la_cookie_y_no_escribe_cookie()
+    {
+        var controller = Controller(cookie: CookieToken);
+        RefreshReturns(Result<RefreshSessionResult>.Failure(UserErrors.RefreshTokenRequired));
+
+        var result = await controller.Refresh(new RefreshSessionRequest(null), _refreshHandler);
+
+        ShouldBeProblem(result, BadRequestStatus).Extensions["code"].ShouldBe(UserErrors.RefreshTokenRequired.Code);
+        await _refreshHandler.Received(1).HandleAsync(new RefreshSessionCommand(string.Empty), CancellationToken.None);
+        SetCookies(controller).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Refresh_sin_token_en_modo_cookie_responde_400_y_conserva_la_cookie()
+    {
+        var controller = Controller(new StringValues(CookieMode));
+        RefreshReturns(Result<RefreshSessionResult>.Failure(UserErrors.RefreshTokenRequired));
+
+        var result = await controller.Refresh(new RefreshSessionRequest(null), _refreshHandler);
+
+        ShouldBeProblem(result, BadRequestStatus).Extensions["code"].ShouldBe(UserErrors.RefreshTokenRequired.Code);
+        SetCookies(controller).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Refresh_en_modo_cookie_con_401_borra_la_cookie(bool revokedByReuse)
+    {
+        var controller = Controller(new StringValues(CookieMode), CookieToken);
+        RefreshReturns(revokedByReuse
+            ? Result<RefreshSessionResult>.Success(RefreshSessionResult.Revoked())
+            : Result<RefreshSessionResult>.Failure(UserErrors.SessionInvalid));
+
+        var result = await controller.Refresh(null, _refreshHandler);
+
+        ShouldBeProblem(result, UnauthorizedStatus);
+        ShouldHaveDeletedCookie(controller);
+    }
+
+    [Fact]
+    public async Task Refresh_con_401_sin_modo_cookie_no_toca_la_cookie()
+    {
+        var controller = Controller();
+        RefreshReturns(Result<RefreshSessionResult>.Failure(UserErrors.SessionInvalid));
+
+        await controller.Refresh(new RefreshSessionRequest(RefreshToken), _refreshHandler);
+
+        SetCookies(controller).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Logout_en_modo_cookie_usa_la_cookie_y_la_borra()
+    {
+        var controller = Controller(new StringValues(CookieMode), CookieToken);
+        LogoutReturns(Result<Unit>.Success(Unit.Value));
+
+        var result = await controller.Logout(null, _logoutHandler);
+
+        result.ShouldBeOfType<NoContentResult>();
+        ShouldHaveDeletedCookie(controller);
+        await _logoutHandler.Received(1).HandleAsync(new LogoutCommand(CookieToken), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Logout_sin_el_encabezado_no_borra_la_cookie()
+    {
+        var controller = Controller(cookie: CookieToken);
+        LogoutReturns(Result<Unit>.Success(Unit.Value));
+
+        await controller.Logout(new LogoutRequest(RefreshToken), _logoutHandler);
+
+        SetCookies(controller).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("session")]
+    [InlineData("cookie,cookie")]
+    public async Task Modo_de_sesion_invalido_responde_400_sin_despachar_comandos(string header)
+    {
+        var mode = new StringValues(header);
+        var results = new[]
+        {
+            await Controller(mode).Login(new("a@correo.com", "Clave123"),
+                Substitute.For<ICommandHandler<LoginCommand, LoginResult>>(), CancellationToken.None),
+            await Controller(mode).Refresh(null, _refreshHandler),
+            await Controller(mode).Logout(null, _logoutHandler),
+            await Controller(mode).ChangeTemporaryPassword(new("NuevaClave123"),
+                Substitute.For<ICommandHandler<ChangeTemporaryPasswordCommand, SessionTokens>>(), CancellationToken.None)
+        };
+
+        foreach (var result in results)
+        {
+            var problem = ShouldBeProblem(result, BadRequestStatus);
+            problem.Extensions["code"].ShouldBe(InvalidSessionModeCode);
+            problem.Title.ShouldBe("El modo de sesión debe ser cookie, con un único valor.");
+        }
+
+        _refreshHandler.ReceivedCalls().ShouldBeEmpty();
+        _logoutHandler.ReceivedCalls().ShouldBeEmpty();
+    }
 
     private static ProblemDetails ShouldBeProblem(IActionResult result, int expectedStatus)
     {

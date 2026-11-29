@@ -61,7 +61,7 @@ public sealed class GestionDeSesionesSteps(ApiScenario scenario)
 
         _lastRefresh = await Response.Content.ReadFromJsonAsync<RefreshSessionResponse>()
             ?? throw new InvalidOperationException("La respuesta de la renovación vino vacía.");
-        _devices[device] = new DeviceTokens(_lastRefresh.RefreshToken, tokens.Current);
+        _devices[device] = new DeviceTokens(_lastRefresh.RefreshToken!, tokens.Current);
     }
 
     [Given("que renové la sesión del dispositivo {string}")]

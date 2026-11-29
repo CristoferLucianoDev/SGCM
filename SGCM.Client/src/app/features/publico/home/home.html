@@ -1,0 +1,68 @@
+<app-public-header />
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Agenda tu consulta con el especialista que necesitas, sin llamar a la clínica.</h1>
+      <p>Busca médicos por especialidad o por zona, revisa su perfil y reserva cuando inicies sesión.</p>
+      <form class="panel search" (submit)="$event.preventDefault()">
+        <div class="field full"><label for="q-nombre">Nombre del médico</label><input class="input" id="q-nombre" placeholder="Ej. Laura Méndez"></div>
+        <div class="field full">
+          <label for="q-esp">Especialidad</label>
+          <select class="input" id="q-esp">
+            @for (name of specialties; track name) { <option [selected]="name === 'Cardiología'">{{ name }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label for="q-prov">Provincia</label>
+          <select class="input" id="q-prov">
+            @for (name of provinces; track name) { <option [selected]="name === 'Distrito Nacional'">{{ name }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label for="q-mun">Municipio</label>
+          <select class="input" id="q-mun">
+            @for (name of municipalities; track name) { <option>{{ name }}</option> }
+          </select>
+        </div>
+        <button class="btn" type="submit">Buscar médicos</button>
+      </form>
+    </div>
+
+    <div class="panel doc-list">
+      <header>
+        <h2>Cardiología en Distrito Nacional</h2>
+        <span class="muted small">{{ doctors.length }} médicos</span>
+      </header>
+      @if (loading()) {
+        <app-skeleton-rows [count]="3" />
+      } @else {
+        @for (doctor of doctors; track doctor.name) {
+          <article class="doc-row">
+            <div class="avatar" aria-hidden="true">{{ doctor.initials }}</div>
+            <div>
+              <h3>{{ doctor.name }}</h3>
+              <div class="doc-meta"><span>{{ doctor.specialties }}</span><span>{{ doctor.place }}</span><span>{{ doctor.experience }}</span></div>
+              <p class="bio">{{ doctor.bio }}</p>
+            </div>
+            <div class="fee">{{ doctor.fee }}<span>por consulta</span></div>
+          </article>
+        }
+      }
+      <div class="doc-list-actions">
+        <a class="btn btn-sm" routerLink="/login">Iniciar sesión para reservar</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="how">
+    <h2>Cómo reservar</h2>
+    <ol>
+      @for (step of steps; track step.title) {
+        <li><h3>{{ step.title }}</h3><p>{{ step.text }}</p></li>
+      }
+    </ol>
+  </section>
+</main>
+
+<app-site-footer />

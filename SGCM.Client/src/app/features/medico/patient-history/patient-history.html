@@ -1,0 +1,17 @@
+<div class="page-head">
+  <div><h1>Historial de {{ patientName }}</h1></div>
+  <a class="btn btn-ghost" routerLink="/inicio">Volver a la agenda</a>
+</div>
+
+<div class="two-col">
+  <div class="panel"><app-history-timeline [entries]="entries" [loading]="loading()" /></div>
+  <form class="panel pad" style="display: grid; gap: 1rem" (submit)="save($event)">
+    <h2 class="h3">Registrar consulta de hoy</h2>
+    <p class="small muted">{{ consultation }}</p>
+    <div class="field"><label for="h-d">Diagnóstico</label><textarea class="input" id="h-d" [value]="diagnosis"></textarea></div>
+    <div class="field"><label for="h-t">Tratamiento</label><textarea class="input" id="h-t" [value]="treatment"></textarea></div>
+    <div class="field"><label for="h-n">Notas</label><textarea class="input" id="h-n" [value]="notes"></textarea></div>
+    <p class="small muted">Los cambios posteriores se guardan como una nueva versión.</p>
+    <button class="btn" type="submit">Guardar registro</button>
+  </form>
+</div>

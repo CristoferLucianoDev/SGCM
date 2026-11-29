@@ -1,0 +1,26 @@
+<div class="page-head"><div><h1>Mi perfil</h1></div></div>
+<form class="panel pad form-grid" style="max-width: 820px" (submit)="save($event)">
+  <div class="field"><label for="p-nombre">Nombre</label><input class="input" id="p-nombre" [value]="profile.firstName" disabled></div>
+  <div class="field"><label for="p-apellido">Apellido</label><input class="input" id="p-apellido" [value]="profile.lastName" disabled></div>
+  <div class="field"><label for="p-nac">Fecha de nacimiento</label><input class="input" id="p-nac" type="date" [value]="profile.birthDate" disabled></div>
+  <div class="field"><label for="p-tel">Teléfono</label><input class="input" id="p-tel" type="tel" [value]="profile.phone" autocomplete="tel"></div>
+  <div class="field full"><label for="p-dir">Dirección</label><input class="input" id="p-dir" [value]="profile.address" autocomplete="street-address"></div>
+  <div class="field"><label for="p-ec">Contacto de emergencia</label><input class="input" id="p-ec" [value]="profile.emergencyName"></div>
+  <div class="field"><label for="p-ect">Teléfono de emergencia</label><input class="input" id="p-ect" type="tel" [value]="profile.emergencyPhone"></div>
+  <div class="field">
+    <label for="p-seg">Proveedor de seguro</label>
+    <select class="input" id="p-seg" (change)="onInsurerChange($event)">
+      @for (name of insurers; track name) { <option [selected]="name === insurer()">{{ name }}</option> }
+    </select>
+  </div>
+  <div class="field">
+    <label for="p-pol">Número de póliza</label>
+    <input class="input" id="p-pol" [value]="hasInsurer() ? profile.policy : ''" [disabled]="!hasInsurer()" aria-describedby="p-pol-hint">
+    <span class="hint" id="p-pol-hint">Obligatorio si eliges un proveedor</span>
+  </div>
+  <div class="full row">
+    <button class="btn" type="submit">Guardar cambios</button>
+    <button class="btn btn-ghost" type="button" [disabled]="!hasInsurer()" (click)="removeInsurance()">Quitar seguro</button>
+    <a class="btn btn-ghost" routerLink="/cambiar-clave">Cambiar contraseña</a>
+  </div>
+</form>

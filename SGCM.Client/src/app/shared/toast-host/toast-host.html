@@ -1,0 +1,14 @@
+<div class="toasts" aria-live="polite">
+  @for (toast of toastService.toasts(); track toast.id) {
+    <div class="toast toast-{{ toast.type }}" [attr.role]="toast.type === 'error' ? 'alert' : 'status'">
+      <span class="toast-icon" aria-hidden="true"><svg><use [attr.href]="'#t-' + toast.type" /></svg></span>
+      <div class="toast-text">
+        <p class="toast-title">{{ toast.title }}</p>
+        <p class="toast-msg">{{ toast.message }}</p>
+      </div>
+      <button class="toast-close" type="button" aria-label="Cerrar notificación" (click)="toastService.dismiss(toast.id)">
+        <svg aria-hidden="true"><use href="#i-x" /></svg>
+      </button>
+    </div>
+  }
+</div>

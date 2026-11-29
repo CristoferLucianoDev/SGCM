@@ -25,6 +25,12 @@ public sealed class AuthController : ApiControllerBase
         "Request.InvalidClientType", "El tipo de cliente debe ser web o mobile, con un único valor.");
 
     /// <summary>Cambia la contraseña temporal y renueva las credenciales de la misma sesión.</summary>
+    /// <remarks>
+    /// X-SGCM-Session con el valor cookie (sin distinguir mayúsculas y con espacios exteriores)
+    /// activa el modo cookie: el refresh token se escribe en la cookie sgcm_refresh y se omite del
+    /// cuerpo. Ausente conserva la respuesta de siempre; valores vacíos, desconocidos o múltiples
+    /// responden 400 antes del comando.
+    /// </remarks>
     [HttpPost("change-temporary-password")]
     [Authorize(Roles = nameof(UserRole.Doctor))]
     [AllowPendingStep(PendingStep.ChangeTemporaryPassword)]
@@ -39,8 +45,14 @@ public sealed class AuthController : ApiControllerBase
         [FromServices] ICommandHandler<ChangeTemporaryPasswordCommand, SessionTokens> handler,
         CancellationToken cancellationToken)
     {
+        var mode = RefreshTokenCookie.ReadMode(Request);
+        if (mode.IsFailure) return ErrorResult(mode.Error);
+
         var result = await handler.HandleAsync(request.ToCommand(), cancellationToken);
-        return result.IsSuccess ? Ok(result.Value.ToResponse()) : ErrorResult(result.Error);
+        if (result.IsFailure) return ErrorResult(result.Error);
+
+        if (mode.Value) RefreshTokenCookie.Write(Response, result.Value);
+        return Ok(result.Value.ToResponse(cookieMode: mode.Value));
     }
 
     /// <summary>Cambia la contraseña del paciente autenticado.</summary>
@@ -77,6 +89,11 @@ public sealed class AuthController : ApiControllerBase
     /// Ausente conserva web; valores vacíos, desconocidos o múltiples responden 400 antes del comando.
     /// El médico móvil con paso pendiente recibe requiresWebFirstAccess: true y los tokens habituales.
     /// La cabecera es declarativa: no acredita procedencia ni modifica la autorización.
+    /// X-SGCM-Session con el valor cookie (sin distinguir mayúsculas y con espacios exteriores)
+    /// activa el modo cookie: el refresh token se escribe en la cookie sgcm_refresh (HttpOnly,
+    /// Secure, SameSite=Strict, Path=/api/auth) y se omite del cuerpo. Ausente conserva la
+    /// respuesta de siempre; valores vacíos, desconocidos o múltiples responden 400 antes del
+    /// comando. Con requiresTwoFactor en true no se escribe cookie.
     /// </remarks>
     [HttpPost("login")]
     [AllowAnonymous]
@@ -95,13 +112,19 @@ public sealed class AuthController : ApiControllerBase
         var client = ReadMobileClient();
         if (client.IsFailure) return ErrorResult(client.Error);
 
+        var mode = RefreshTokenCookie.ReadMode(Request);
+        if (mode.IsFailure) return ErrorResult(mode.Error);
+
         var userAgent = Request.Headers.UserAgent.ToString();
         var deviceName = string.IsNullOrEmpty(userAgent) ? null : userAgent;
         var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
 
         var result = await handler.HandleAsync(request.ToCommand(deviceName, ipAddress), cancellationToken);
 
-        return result.IsSuccess ? Ok(result.Value.ToResponse(isMobile: client.Value)) : ErrorResult(result.Error);
+        if (result.IsFailure) return ErrorResult(result.Error);
+
+        if (mode.Value && result.Value.Tokens is { } tokens) RefreshTokenCookie.Write(Response, tokens);
+        return Ok(result.Value.ToResponse(isMobile: client.Value, cookieMode: mode.Value));
     }
 
     private Result<bool> ReadMobileClient()
@@ -122,8 +145,14 @@ public sealed class AuthController : ApiControllerBase
     /// <remarks>
     /// Es anónimo porque se usa justamente cuando el access token ya venció.
     /// Ante un 401 el cliente debe enviar al usuario al inicio de sesión y no reintentar.
+    /// El cuerpo es opcional (también se acepta {}). El refresh token se toma del cuerpo si viene;
+    /// si no, y solo en modo cookie, de la cookie sgcm_refresh.
+    /// X-SGCM-Session con el valor cookie (sin distinguir mayúsculas y con espacios exteriores)
+    /// activa el modo cookie: la respuesta escribe la cookie nueva y omite el refresh token del
+    /// cuerpo, y un 401 borra la cookie. Ausente conserva la respuesta de siempre; valores
+    /// vacíos, desconocidos o múltiples responden 400.
     /// </remarks>
-    /// <param name="request">Refresh token de la sesión.</param>
+    /// <param name="request">Refresh token de la sesión; opcional en modo cookie.</param>
     /// <param name="handler">Caso de uso de la renovación.</param>
     /// <returns>
     /// 200 con los tokens nuevos, 400 si falta el token o 401 si la sesión no se puede renovar.
@@ -136,26 +165,41 @@ public sealed class AuthController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Refresh(
-        RefreshSessionRequest request,
+        RefreshSessionRequest? request,
         [FromServices] ICommandHandler<RefreshSessionCommand, RefreshSessionResult> handler)
     {
+        var mode = RefreshTokenCookie.ReadMode(Request);
+        if (mode.IsFailure) return ErrorResult(mode.Error);
+
+        var cookieMode = mode.Value;
+        var cookieToken = cookieMode ? RefreshTokenCookie.Read(Request) : null;
+
         // Sin la cancelación de la petición: si el cliente corta antes del commit, la revocación
         // por robo se revertiría, y quien presenta un token robado podría provocarlo a propósito.
         // Es una operación corta, así que termina aunque el cliente se desconecte.
-        var result = await handler.HandleAsync(request.ToCommand(), CancellationToken.None);
+        var result = await handler.HandleAsync(request.ToCommand(cookieToken), CancellationToken.None);
 
         if (result.IsFailure)
         {
-            return ErrorResult(result.Error);
+            return RefreshFailure(result.Error, cookieMode);
         }
 
         // La misma respuesta que una sesión inválida, para no revelar que se detectó la reutilización.
         if (result.Value.SessionRevoked)
         {
-            return ErrorResult(UserErrors.SessionInvalid);
+            return RefreshFailure(UserErrors.SessionInvalid, cookieMode);
         }
 
-        return Ok(result.Value.Tokens!.ToRefreshSessionResponse());
+        var tokens = result.Value.Tokens!;
+        if (cookieMode) RefreshTokenCookie.Write(Response, tokens);
+        return Ok(tokens.ToRefreshSessionResponse(cookieMode));
+    }
+
+    // Un 401 en modo cookie borra la cookie: ya no sirve y el navegador no debe seguir enviándola.
+    private ObjectResult RefreshFailure(Error error, bool cookieMode)
+    {
+        if (cookieMode && error.Type == ErrorType.Unauthorized) RefreshTokenCookie.Delete(Response);
+        return ErrorResult(error);
     }
 
     /// <summary>
@@ -164,8 +208,13 @@ public sealed class AuthController : ApiControllerBase
     /// <remarks>
     /// Es anónimo para que un usuario con el access token vencido pueda cerrar su sesión.
     /// Responde 204 aunque el token no exista o ya esté cerrado.
+    /// El cuerpo es opcional (también se acepta {}). El refresh token se toma del cuerpo si viene;
+    /// si no, y solo en modo cookie, de la cookie sgcm_refresh.
+    /// X-SGCM-Session con el valor cookie (sin distinguir mayúsculas y con espacios exteriores)
+    /// activa el modo cookie: el 204 siempre borra la cookie. Ausente conserva la respuesta de
+    /// siempre; valores vacíos, desconocidos o múltiples responden 400.
     /// </remarks>
-    /// <param name="request">Refresh token de la sesión.</param>
+    /// <param name="request">Refresh token de la sesión; opcional en modo cookie.</param>
     /// <param name="handler">Caso de uso del cierre de sesión.</param>
     /// <returns>204 si termina bien, o 400 si falta el token.</returns>
     [HttpPost("logout")]
@@ -173,14 +222,20 @@ public sealed class AuthController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Logout(
-        LogoutRequest request,
+        LogoutRequest? request,
         [FromServices] ICommandHandler<LogoutCommand, Unit> handler)
     {
+        var mode = RefreshTokenCookie.ReadMode(Request);
+        if (mode.IsFailure) return ErrorResult(mode.Error);
+
+        var cookieToken = mode.Value ? RefreshTokenCookie.Read(Request) : null;
+
         // Sin la cancelación de la petición, para que un usuario que pierde la conexión no quede
         // con la sesión abierta sin saberlo. Es una operación corta, así que termina aunque el
         // cliente se desconecte.
-        var result = await handler.HandleAsync(request.ToCommand(), CancellationToken.None);
-
+        var result = await handler.HandleAsync(request.ToCommand(cookieToken), CancellationToken.None);
+        // En modo cookie se borra siempre: el cliente no puede limpiar una cookie HttpOnly por su cuenta.
+        if (mode.Value) RefreshTokenCookie.Delete(Response);
         return result.IsSuccess ? NoContent() : ErrorResult(result.Error);
     }
 }

@@ -1,0 +1,19 @@
+@if (link()) {
+  <a class="brand" routerLink="/" [class.inverted]="inverted()" aria-label="SGCM, ir al inicio">
+    <ng-container *ngTemplateOutlet="content" />
+  </a>
+} @else {
+  <span class="brand" [class.inverted]="inverted()">
+    <ng-container *ngTemplateOutlet="content" />
+  </span>
+}
+
+<ng-template #content>
+  <span class="brand-mark"><svg aria-hidden="true"><use href="#i-logo" /></svg></span>
+  <span class="brand-name">
+    SGCM
+    @if (subtitle()) {
+      <span class="brand-sub">Gestión de citas médicas</span>
+    }
+  </span>
+</ng-template>

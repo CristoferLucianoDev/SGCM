@@ -1,0 +1,14 @@
+.scrim { position: fixed; inset: 0; background: rgba(20, 35, 31, .35); z-index: 40; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--surface); z-index: 41; box-shadow: -12px 0 40px rgba(20, 35, 31, .18); transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; display: flex; flex-direction: column; }
+.drawer.is-open { transform: none; visibility: visible; transition: transform .25s ease; }
+header { padding: 1.25rem 1.25rem 1rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+h2 { font-size: 1.35rem; margin-top: .5rem; }
+.body { padding: 1.25rem; overflow: auto; display: grid; gap: 1.25rem; align-content: start; }
+.body p { margin-top: .25rem; }
+dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .55rem 1rem; }
+dt { color: var(--ink-soft); font-size: .9rem; }
+dd { margin: 0; font-weight: 700; }
+footer { margin-top: auto; padding: 1rem 1.25rem; border-top: 1px solid var(--line); display: flex; gap: .5rem; flex-wrap: wrap; }
+.doc-card { padding: 1rem; border: 1px solid var(--line); border-radius: var(--r-md); display: grid; grid-template-columns: 44px 1fr; gap: .8rem; }
+.doc-card .avatar { width: 44px; height: 44px; font-size: .9rem; }
+@media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }

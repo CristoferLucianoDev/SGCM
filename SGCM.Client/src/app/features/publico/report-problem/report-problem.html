@@ -1,0 +1,60 @@
+<app-public-header />
+
+<main>
+  <section class="legal">
+    <h1>Reportar un problema</h1>
+    <p class="legal-date">Cuéntanos qué pasó y te responderemos por correo.</p>
+
+    @if (sentTo(); as email) {
+      <div class="panel pad done" role="status">
+        <h2>Reporte enviado</h2>
+        <p class="muted">Gracias. Revisaremos tu reporte y te responderemos a <strong>{{ email }}</strong>.</p>
+        <div><button class="btn btn-ghost" type="button" (click)="reset()">Enviar otro reporte</button></div>
+      </div>
+    } @else {
+      <form class="panel pad form-grid report-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label for="rp-nombre">Nombre</label>
+          <input class="input" id="rp-nombre" formControlName="nombre" [maxLength]="nameMax" autocomplete="name"
+                 [class.is-invalid]="invalid('nombre')" [attr.aria-invalid]="invalid('nombre') ? 'true' : null" [attr.aria-describedby]="errorMessage() ? 'rp-error' : null">
+        </div>
+        <div class="field">
+          <label for="rp-correo">Correo electrónico</label>
+          <input class="input" id="rp-correo" type="email" formControlName="email" [maxLength]="emailMax" autocomplete="email"
+                 [class.is-invalid]="invalid('email')" [attr.aria-invalid]="invalid('email') ? 'true' : null" [attr.aria-describedby]="errorMessage() ? 'rp-error' : null">
+        </div>
+        <div class="field">
+          <label for="rp-tipo">Tipo de problema</label>
+          <select class="input" id="rp-tipo" formControlName="tipo"
+                  [class.is-invalid]="invalid('tipo')" [attr.aria-invalid]="invalid('tipo') ? 'true' : null" [attr.aria-describedby]="errorMessage() ? 'rp-error' : null">
+            <option value="">Selecciona una opción</option>
+            @for (type of problemTypes; track type) { <option [value]="type">{{ type }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label for="rp-rol">Usas SGCM como</label>
+          <select class="input" id="rp-rol" formControlName="rol">
+            @for (role of roles; track role) { <option [value]="role">{{ role }}</option> }
+          </select>
+        </div>
+        <div class="field full">
+          <label for="rp-desc">Descripción</label>
+          <textarea class="input" id="rp-desc" formControlName="descripcion" [maxLength]="descriptionMax"
+                    placeholder="Qué intentabas hacer, qué pasó y en qué pantalla."
+                    [class.is-invalid]="invalid('descripcion')" [attr.aria-invalid]="invalid('descripcion') ? 'true' : null"
+                    [attr.aria-describedby]="errorMessage() ? 'rp-desc-hint rp-error' : 'rp-desc-hint'"></textarea>
+          <span class="hint" id="rp-desc-hint">No incluyas contraseñas ni datos de salud.</span>
+        </div>
+        <input type="text" class="sr" formControlName="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+        @if (errorMessage(); as message) {
+          <div class="full notice notice-error" id="rp-error" role="alert">{{ message }}</div>
+        }
+        <div class="full">
+          <button appLoadingButton class="btn" type="submit" [loading]="sending()" loadingLabel="Enviando">Enviar reporte</button>
+        </div>
+      </form>
+    }
+  </section>
+</main>
+
+<app-site-footer />

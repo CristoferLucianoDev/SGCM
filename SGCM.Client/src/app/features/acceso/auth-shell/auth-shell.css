@@ -1,0 +1,40 @@
+/* Acceso con panel deslizante. Basado en BOSS0exe/Sign-in-and-Sign-up-page, licencia MIT, adaptado a la paleta del SGCM. */
+/* Pantalla completa sin desplazamiento en escritorio; en celular la página sí puede desplazarse. */
+.slide-page { height: 100vh; height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 1.25rem; background: var(--paper); overflow: hidden; }
+.slide-card { position: relative; overflow: hidden; width: min(940px, 100%); height: min(600px, 100%); background: #fff; border-radius: 24px; box-shadow: 0 5px 15px rgba(20, 35, 31, .1), 0 20px 50px rgba(20, 35, 31, .08); }
+.slide-form { position: absolute; top: 0; left: 0; width: 50%; height: 100%; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2.5rem 3rem; overflow-y: auto; scrollbar-width: none; transition: transform .6s ease-in-out; }
+.slide-form::-webkit-scrollbar { display: none; }
+.slide-form > * { margin: auto 0; width: 100%; max-width: 380px; }
+.slide-signin { z-index: 2; }
+.slide-card.is-register .slide-signin { transform: translateX(100%); }
+.slide-signup { opacity: 0; z-index: 1; }
+.slide-card.is-register .slide-signup { transform: translateX(100%); opacity: 1; z-index: 5; animation: slide-show .6s; }
+@keyframes slide-show { 0%, 49.99% { opacity: 0; z-index: 1; } 50%, 100% { opacity: 1; z-index: 5; } }
+.slide-overlay { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; overflow: hidden; z-index: 100; transition: transform .6s ease-in-out; }
+.slide-card.is-register .slide-overlay { transform: translateX(-100%); }
+.slide-track { position: relative; left: -100%; width: 200%; height: 100%; background: var(--pine-dark); color: #E6F3EF; transition: transform .6s ease-in-out; }
+.slide-card.is-register .slide-track { transform: translateX(50%); }
+.slide-panel { position: absolute; top: 0; width: 50%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; padding: 2rem; text-align: center; transition: transform .6s ease-in-out; }
+.slide-panel-left { transform: translateX(-200%); }
+.slide-card.is-register .slide-panel-left { transform: translateX(0); }
+.slide-panel-right { right: 0; }
+.slide-card.is-register .slide-panel-right { transform: translateX(200%); }
+.slide-logo { width: 96px; height: 96px; border-radius: 24px; background: #fff; color: var(--pine); display: grid; place-items: center; }
+.slide-logo svg { width: 54px; height: 54px; }
+.slide-name { font-family: var(--display); font-weight: 700; font-size: 2.3rem; color: #fff; line-height: 1; }
+.slide-slogan { font-family: var(--display); font-size: 1.2rem; color: #C6E3DA; max-width: 20ch; }
+.slide-text { margin-top: 1.5rem; font-size: .95rem; color: #C6E3DA; }
+.btn.slide-switch { background: transparent; color: #fff; border: 1.5px solid rgba(255, 255, 255, .7); border-radius: 10px; min-width: 170px; }
+.btn.slide-switch:hover { background: rgba(255, 255, 255, .1); border-color: #fff; }
+.slide-mobile-brand { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .slide-form, .slide-overlay, .slide-track, .slide-panel { transition: none; }
+  .slide-card.is-register .slide-signup { animation: none; }
+}
+@media (max-width: 860px) {
+  .slide-page { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
+  .slide-card { height: auto; max-width: 480px; overflow: visible; }
+  .slide-form { position: static; width: 100%; height: auto; padding: 1.5rem 1.5rem 2rem; overflow: visible; transform: none !important; opacity: 1 !important; animation: none !important; }
+  .slide-card:not(.is-register) .slide-signup, .slide-card.is-register .slide-signin, .slide-overlay { display: none; }
+  .slide-mobile-brand { display: flex; padding: 1.5rem 1.5rem 0; }
+}

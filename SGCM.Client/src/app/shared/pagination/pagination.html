@@ -1,0 +1,23 @@
+<div class="pager">
+  <span>{{ summary() }}</span>
+  <nav class="pagination" aria-label="Paginación">
+    <button type="button" class="pg-step" aria-label="Página anterior" [disabled]="page() === 1" (click)="go(page() - 1)">
+      <svg aria-hidden="true"><use href="#i-left" /></svg><span class="pg-label">Anterior</span>
+    </button>
+    @for (item of items(); track $index) {
+      @if (item === '...') {
+        <span class="pg-gap" aria-hidden="true">…</span>
+      } @else {
+        <button
+          type="button"
+          [attr.aria-label]="'Página ' + item"
+          [attr.aria-current]="item === page() ? 'page' : null"
+          (click)="go(item)"
+        >{{ item }}</button>
+      }
+    }
+    <button type="button" class="pg-step" aria-label="Página siguiente" [disabled]="page() === pageCount()" (click)="go(page() + 1)">
+      <span class="pg-label">Siguiente</span><svg aria-hidden="true"><use href="#i-right" /></svg>
+    </button>
+  </nav>
+</div>

@@ -1,0 +1,12 @@
+/* Aviso de cookies. Basado en Uiverse.io (vinodjangid07), licencia MIT, adaptado a la paleta del SGCM. */
+.cookie-card { position: fixed; left: 20px; bottom: 20px; z-index: 45; width: min(320px, calc(100vw - 40px)); background: #fff; border-radius: 10px; box-shadow: 2px 2px 20px rgba(20, 35, 31, .12), 0 0 0 1px var(--line-soft); padding: 1.4rem 1.5rem 1.25rem; display: flex; flex-direction: column; align-items: center; gap: .7rem; text-align: center; animation: toast-in .3s ease-out; }
+.cookie-icon { width: 46px; height: 46px; }
+.cookie-heading { font-family: var(--display); font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+.cookie-text { font-size: .85rem; color: var(--ink-soft); line-height: 1.45; }
+.cookie-text a { display: inline-block; margin-top: .2rem; }
+.cookie-ok { border-radius: 999px; min-width: 120px; }
+.cookie-card.leaving { animation: toast-out .2s ease-in forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(16px); } }
+@media (prefers-reduced-motion: reduce) { .cookie-card, .cookie-card.leaving { animation-duration: .01s; } }
+@media (max-width: 600px) { .cookie-card { left: 12px; right: 12px; width: auto; } }
