@@ -1623,6 +1623,8 @@ public sealed class ApplicationDependencyInjectionTests
         services.AddSingleton(_insuranceProviderListReader);
         services.AddSingleton(Substitute.For<IDoctorSearchReader>());
         services.AddSingleton(Substitute.For<IDoctorProfileReader>());
+        services.AddSingleton(Substitute.For<IMyPatientProfileReader>());
+        services.AddSingleton(Substitute.For<IMyDoctorProfileReader>());
         services.AddSingleton(Substitute.For<ICurrentUser>());
         services.AddSingleton(Substitute.For<IPasswordHasher>());
         services.AddSingleton(Substitute.For<ISecureTokenGenerator>());

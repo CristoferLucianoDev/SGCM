@@ -56,14 +56,6 @@ export const CONFIRM_PRESETS = {
     },
     toast: ['success', 'Especialidad quitada', 'Ya no apareces en las búsquedas de {name}.'],
   },
-  'remove-insurance': {
-    options: {
-      icon: 'm-trash', title: '¿Quitar tu seguro?',
-      text: 'Tu perfil quedará sin proveedor ni número de póliza.',
-      confirmLabel: 'Quitar seguro', loadingLabel: 'Quitando',
-    },
-    toast: ['success', 'Seguro quitado', 'Tu perfil ya no tiene proveedor de seguro.'],
-  },
   'deactivate-template': {
     options: {
       icon: 'm-trash', title: '¿Desactivar esta plantilla?',

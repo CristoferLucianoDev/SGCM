@@ -4,6 +4,7 @@ using SGCM.Data.Application.Abstractions.Messaging;
 using SGCM.Data.Application.Abstractions.Security;
 using SGCM.Data.Application.People.Commands.CompletePatientProfile;
 using SGCM.Data.Application.People.Commands.UpdatePatientProfile;
+using SGCM.Data.Application.People.Queries.GetMyPatientProfile;
 using SGCM.Data.Domain.Common;
 using SGCM.Data.Domain.Identity.Users;
 using SGCM.Web.Api.Infrastructure;
@@ -55,6 +56,30 @@ public sealed class PatientsController : ApiControllerBase
 
         if (mode.Value) RefreshTokenCookie.Write(Response, result.Value);
         return Ok(result.Value.ToResponse(cookieMode: mode.Value));
+    }
+
+    /// <summary>
+    /// Devuelve el perfil del paciente autenticado, con los datos que puede editar.
+    /// </summary>
+    /// <remarks>
+    /// Solo para pacientes. Trabaja siempre sobre su propio perfil, que sale de la sesión. La respuesta lleva datos
+    /// personales, así que no se guarda en ninguna caché.
+    /// 404 responde Patient.ProfileNotFound si todavía no completó su perfil.
+    /// </remarks>
+    [HttpGet("me")]
+    [Authorize(Roles = nameof(UserRole.Patient))]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(MyPatientProfileResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetMyProfile(
+        [FromServices] IQueryHandler<GetMyPatientProfileQuery, MyPatientProfileDto> handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new GetMyPatientProfileQuery(), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value.ToResponse()) : ErrorResult(result.Error);
     }
 
     /// <summary>

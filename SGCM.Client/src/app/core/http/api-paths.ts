@@ -56,3 +56,26 @@ export const INSURERS_API = {
   base: CATALOG_API.insuranceProviders,
   byId: (id: number): string => `${CATALOG_API.insuranceProviders}/${id}`,
 } as const;
+
+/** Citas, horarios y perfil del paciente autenticado. */
+export const PATIENT_API = {
+  profile: '/api/patients/me',
+  appointments: '/api/patients/me/appointments',
+  appointment: (id: number): string => `/api/patients/me/appointments/${id}`,
+  reschedule: (id: number): string => `/api/patients/me/appointments/${id}/reschedule`,
+  medicalHistory: '/api/patients/me/medical-history',
+} as const;
+
+export const APPOINTMENTS_API = {
+  base: '/api/appointments',
+  doctorAssignment: '/api/appointments/doctor-assignment',
+  cancel: (id: number): string => `/api/appointments/${id}/cancel`,
+} as const;
+
+export const SLOTS_API = {
+  byDoctor: (doctorId: number): string => `/api/doctors/${doctorId}/available-slots`,
+  bySpecialty: '/api/doctors/available-slots',
+} as const;
+
+export const CHANGE_PASSWORD_API = '/api/auth/change-password';
+

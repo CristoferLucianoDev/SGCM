@@ -1,6 +1,7 @@
 using SGCM.Data.Application.People.Commands.CompleteDoctorProfile;
 using SGCM.Data.Application.People.Commands.UpdateDoctorProfile;
 using SGCM.Data.Application.People.Queries.GetDoctorProfile;
+using SGCM.Data.Application.People.Queries.GetMyDoctorProfile;
 using SGCM.Web.Contracts.People;
 
 namespace SGCM.Web.Mappers.People;
@@ -24,6 +25,15 @@ public static class DoctorMapper
 
     public static DoctorAdminProfileResponse ToResponse(this DoctorAdminProfileDto profile) =>
         new(profile.Profile.ToResponse(), profile.PhoneNumber, profile.LicenseNumber);
+
+    public static MyDoctorProfileResponse ToResponse(this MyDoctorProfileDto profile) =>
+        new(profile.Email, profile.FirstName, profile.LastName, profile.LicenseNumber, profile.PhoneNumber,
+            new MyDoctorProfileResponse.MyDoctorProfileCatalogItem(profile.Province.Id, profile.Province.Name),
+            new MyDoctorProfileResponse.MyDoctorProfileCatalogItem(profile.Municipality.Id, profile.Municipality.Name),
+            profile.AddressLine, profile.ConsultationFee, profile.YearsOfExperience, profile.Biography,
+            profile.Specialties
+                .Select(item => new MyDoctorProfileResponse.MyDoctorProfileSpecialty(item.Id, item.Name, item.IsActive))
+                .ToArray());
 
     private static DoctorPublicProfileResponse.Reference ToReference(DoctorPublicProfileDto.Reference reference) =>
         new(reference.Id, reference.Name);

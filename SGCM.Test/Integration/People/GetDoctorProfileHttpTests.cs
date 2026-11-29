@@ -208,7 +208,9 @@ public sealed class GetDoctorProfileHttpTests(PostgresFixture database) : ApiInt
     }
 
     [Theory]
-    [InlineData("me", HttpStatusCode.MethodNotAllowed)]
+    // "me" ya no cae en 405: resuelve al GET del perfil propio del médico (/api/doctors/me/profile), que exige
+    // sesión, así que sin token responde 401. Sigue sin llegar al perfil público, que no se filtra en la respuesta.
+    [InlineData("me", HttpStatusCode.Unauthorized)]
     [InlineData("texto", HttpStatusCode.NotFound)]
     [InlineData("2147483648", HttpStatusCode.NotFound)]
     public async Task Un_segmento_fuera_de_Int32_no_accede_a_la_nueva_ruta(string segment, HttpStatusCode status)

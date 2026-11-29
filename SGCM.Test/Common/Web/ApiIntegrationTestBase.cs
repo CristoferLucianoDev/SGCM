@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using SGCM.Data.Application.Abstractions.Persistence;
@@ -8,6 +9,7 @@ using SGCM.Test.Common.Database;
 using SGCM.Test.Common.Fakes;
 using SGCM.Test.Common.Mothers;
 using SGCM.Web.Contracts.Identity;
+using Shouldly;
 
 namespace SGCM.Test.Common.Web;
 
@@ -152,4 +154,28 @@ public abstract class ApiIntegrationTestBase(PostgresFixture database) : Integra
     /// <returns>La respuesta de la API.</returns>
     protected Task<HttpResponseMessage> ResetPasswordAsync(string token, string newPassword) =>
         Client.PostAsJsonAsync(ResetPasswordUrl, new { token, newPassword });
+
+    /// <summary>
+    /// Inicia sesión con una cuenta sin paso pendiente y deja el cliente autorizado con su access token.
+    /// </summary>
+    /// <param name="email">Correo del usuario.</param>
+    /// <param name="password">Contraseña en claro.</param>
+    /// <returns>La respuesta del inicio de sesión.</returns>
+    protected async Task<LoginResponse> LoginAndAuthorizeAsync(string email, string password)
+    {
+        // Los access tokens vencen según el reloj real, así que la app emite con la hora actual.
+        Clock.UtcNow = DateTimeOffset.UtcNow;
+        var login = await LoginSuccessfullyAsync(email, password);
+        login.PendingStep.ShouldBeNull();
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
+
+        return login;
+    }
+
+    /// <summary>
+    /// GET sin cuerpo con el cliente de la prueba, sin verificar la respuesta.
+    /// </summary>
+    /// <param name="url">Ruta relativa a la API.</param>
+    /// <returns>La respuesta de la API.</returns>
+    protected Task<HttpResponseMessage> GetAsync(string url) => Client.GetAsync(url);
 }

@@ -5,11 +5,15 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { ApiErrorService } from '../../../core/http/api-error.service';
 import { ConfirmService } from '../../../core/ui/confirm.service';
 import { ToastService } from '../../../core/ui/toast.service';
+import { debouncedSearch } from '../../../shared/forms/debounced-search';
+import { BUSY, runGuarded } from '../../../shared/forms/guarded-run';
+import { ServerErrors } from '../../../shared/forms/server-errors';
 import { LoadingButton } from '../../../shared/loading-button/loading-button';
 import { Pagination } from '../../../shared/pagination/pagination';
+import { keepLastValue } from '../../../shared/resource/keep-last-value';
 import { SkeletonRows } from '../../../shared/skeleton/skeleton';
 import { fieldError } from '../../acceso/auth-form';
-import { placeError, SPECIALTY_FIELDS } from '../admin-errors';
+import { SPECIALTY_FIELDS } from '../admin-errors';
 import { AdminSpecialty } from '../admin.models';
 import { SPECIALTIES_PAGE_SIZE, SpecialtiesApiService } from './specialties-api.service';
 
@@ -29,7 +33,6 @@ export class SpecialtiesPage {
   private readonly apiErrors = inject(ApiErrorService);
   private readonly toasts = inject(ToastService);
   private readonly confirmService = inject(ConfirmService);
-  private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly pageSize = SPECIALTIES_PAGE_SIZE;
   protected readonly nameMax = NAME_MAX;
@@ -41,13 +44,15 @@ export class SpecialtiesPage {
     params: () => ({ search: this.search(), pageNumber: this.page() }),
     stream: ({ params }) => this.api.list(params),
   });
-  /** Solo la primera carga y los cambios de búsqueda o página muestran el skeleton; recargar tras un cambio no. */
-  protected readonly initialLoading = computed(() => this.results.status() === 'loading');
+  private readonly kept = keepLastValue(this.results, (error) =>
+    this.toasts.show('error', 'No pudimos actualizar la lista', this.apiErrors.from(error).message),
+  );
+  protected readonly initialLoading = this.kept.initialLoading;
+  protected readonly data = this.kept.data;
   protected readonly errorMessage = computed(() => {
-    const error = this.results.error();
+    const error = this.kept.blockingError();
     return error === undefined ? null : this.apiErrors.from(error).message;
   });
-  protected readonly data = computed(() => (this.results.hasValue() ? this.results.value() : undefined));
 
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(NAME_MAX)] }),
@@ -57,46 +62,45 @@ export class SpecialtiesPage {
   protected readonly saving = signal(false);
   /** Especialidad cuya activación está en curso; evita enviar la misma petición dos veces con clics repetidos. */
   private readonly togglingId = signal<number | null>(null);
-  protected readonly topError = signal<string | null>(null);
-  protected readonly serverErrors = signal<Readonly<Record<string, string>>>({});
-  protected readonly fieldError = fieldError;
+  private readonly errors = new ServerErrors(SPECIALTY_FIELDS);
+  protected readonly topError = this.errors.topError;
+
+  private readonly searchWithDelay = debouncedSearch(
+    inject(DestroyRef), SEARCH_DEBOUNCE_MS, () => this.search(),
+    (value) => {
+      this.search.set(value);
+      this.page.set(1);
+    },
+  );
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.clearSearchTimer());
     for (const [name, control] of Object.entries(this.form.controls)) {
-      control.valueChanges.subscribe(() => this.clearServerError(name));
+      control.valueChanges.subscribe(() => this.errors.clearField(name));
     }
   }
 
   protected err(name: 'name' | 'description'): string | null {
-    return this.serverErrors()[name] ?? fieldError(this.form.controls[name]);
+    return this.errors.forField(name) ?? fieldError(this.form.controls[name]);
   }
 
   protected onSearch(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.clearSearchTimer();
-    this.searchTimer = setTimeout(() => {
-      if (value !== this.search()) {
-        this.search.set(value);
-        this.page.set(1);
-      }
-    }, SEARCH_DEBOUNCE_MS);
+    this.searchWithDelay((event.target as HTMLInputElement).value);
   }
 
   protected edit(item: AdminSpecialty): void {
     this.editing.set(item);
     this.form.setValue({ name: item.name, description: item.description });
-    this.resetErrors();
+    this.errors.clear();
   }
 
   protected cancelEdit(): void {
     this.editing.set(null);
     this.form.reset();
-    this.resetErrors();
+    this.errors.clear();
   }
 
-  protected submit(): void {
-    this.resetErrors();
+  protected async submit(): Promise<void> {
+    this.errors.clear();
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -105,7 +109,7 @@ export class SpecialtiesPage {
     const value = this.form.getRawValue();
     const original = this.editing();
     if (original === null) {
-      this.run(this.api.create(value), 'Especialidad creada', 'Los médicos ya pueden agregarla a su perfil.');
+      await this.run(this.api.create(value), 'Especialidad creada', 'Los médicos ya pueden agregarla a su perfil.');
       return;
     }
 
@@ -114,7 +118,7 @@ export class SpecialtiesPage {
       this.toasts.show('info', 'Sin cambios', 'No modificaste ningún dato de la especialidad.');
       return;
     }
-    this.run(this.api.update(original.id, patch), 'Especialidad actualizada', `Guardamos los cambios de ${original.name}.`);
+    await this.run(this.api.update(original.id, patch), 'Especialidad actualizada', `Guardamos los cambios de ${original.name}.`);
   }
 
   /** Activa de inmediato; desactivar pide confirmación porque cambia lo que ven los pacientes. */
@@ -157,42 +161,17 @@ export class SpecialtiesPage {
     }
   }
 
-  private run(request: Observable<unknown>, title: string, message: string): void {
-    this.saving.set(true);
-    request.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.toasts.show('success', title, message);
-        this.cancelEdit();
-        this.results.reload();
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        const placement = placeError(this.apiErrors.from(error), SPECIALTY_FIELDS);
-        if (placement.field === null) {
-          this.topError.set(placement.message);
-        } else {
-          this.serverErrors.set({ [placement.field]: placement.message });
-        }
-      },
-    });
-  }
-
-  private resetErrors(): void {
-    this.topError.set(null);
-    this.serverErrors.set({});
-  }
-
-  private clearServerError(name: string): void {
-    if (this.serverErrors()[name] !== undefined) {
-      this.serverErrors.update(({ [name]: _removed, ...rest }) => rest);
+  private async run(request: Observable<unknown>, title: string, message: string): Promise<void> {
+    try {
+      if ((await runGuarded(this.saving, request)) === BUSY) {
+        return;
+      }
+    } catch (error: unknown) {
+      this.errors.show(this.apiErrors.from(error));
+      return;
     }
-  }
-
-  private clearSearchTimer(): void {
-    if (this.searchTimer !== null) {
-      clearTimeout(this.searchTimer);
-      this.searchTimer = null;
-    }
+    this.toasts.show('success', title, message);
+    this.cancelEdit();
+    this.results.reload();
   }
 }
