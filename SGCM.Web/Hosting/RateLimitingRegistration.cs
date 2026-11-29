@@ -73,8 +73,8 @@ public static class RateLimitingRegistration
         return CreateIpPartition(httpContext, limits.MaxRequestsPerIp, limits.IpWindowSeconds);
     }
 
-    // Detrás de un proxy, RemoteIpAddress es la del proxy hasta configurar los forwarded
-    // headers; queda para el PBI de despliegue.
+    // Detrás de un proxy, la conexión llega desde el proxy; UseForwardedHeaders ya reemplazó
+    // RemoteIpAddress por la IP del cliente, así que la partición es por cliente y no por proxy.
     private static RateLimitPartition<string> CreateIpPartition(HttpContext httpContext, int permitLimit, int windowSeconds)
     {
         var partitionKey = httpContext.Connection.RemoteIpAddress?.ToString() ?? UnknownIpPartition;
