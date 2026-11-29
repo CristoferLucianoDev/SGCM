@@ -259,7 +259,7 @@ CREATE TABLE app.user_session (
     device_name                  varchar(150)  NULL,
     ip_address                   varchar(45)   NULL,
     expires_at                   timestamptz   NOT NULL,
-    last_used_at                 timestamptz   NULL,
+    last_used_at                 timestamptz   NOT NULL,
     revoked_at                   timestamptz   NULL,
     revocation_reason            varchar(50)   NULL,
     created_at                   timestamptz   NOT NULL DEFAULT now(),
@@ -269,7 +269,8 @@ CREATE TABLE app.user_session (
     CONSTRAINT pk_user_session PRIMARY KEY (id)
 );
 COMMENT ON TABLE app.user_session IS 'Sesion por dispositivo. Guarda el hash del refresh token; el JWT no se almacena.';
-COMMENT ON COLUMN app.user_session.previous_refresh_token_hash IS 'Hash anterior a la ultima rotacion; si se presenta, se asume robo.';
+COMMENT ON COLUMN app.user_session.previous_refresh_token_hash IS 'Hash anterior a la ultima rotacion. Presentarlo con la sesion activa y fuera del margen de gracia se trata como robo y revoca todas las sesiones.';
+COMMENT ON COLUMN app.user_session.last_used_at IS 'Lo fijan el inicio de sesion y cada rotacion. Decide que sesion se revoca por limite y desde cuando corre el margen de gracia.';
 
 -- >>> 01_tables/people.sql
 -- =============================================================================
@@ -478,6 +479,24 @@ CREATE TABLE scheduling.appointment_report_log (
 );
 COMMENT ON TABLE scheduling.appointment_report_log IS 'Reportes generados o exportados por un medico. Solo insercion.';
 
+CREATE TABLE scheduling.calendar_day (
+    id            integer       GENERATED ALWAYS AS IDENTITY,
+    calendar_date date          NOT NULL,
+    is_holiday    boolean       NOT NULL,
+    holiday_name  varchar(150)  NULL,
+    checked_at    timestamptz   NOT NULL,
+    created_at    timestamptz   NOT NULL DEFAULT now(),
+    created_by    integer       NULL,
+    updated_at    timestamptz   NULL,
+    updated_by    integer       NULL,
+    CONSTRAINT pk_calendar_day PRIMARY KEY (id)
+);
+COMMENT ON TABLE scheduling.calendar_day IS 'Dias del calendario ya revisados contra el proveedor de feriados. Una fila por dia revisado; un dia sin fila todavia no se ha revisado.';
+COMMENT ON COLUMN scheduling.calendar_day.calendar_date IS 'Fecha local del dia revisado.';
+COMMENT ON COLUMN scheduling.calendar_day.is_holiday IS 'true = feriado, sin disponibilidad; false = dia laborable confirmado.';
+COMMENT ON COLUMN scheduling.calendar_day.holiday_name IS 'Nombre del feriado. NULL si no es feriado.';
+COMMENT ON COLUMN scheduling.calendar_day.checked_at IS 'Momento en que se consulto el proveedor; lo envia la aplicacion.';
+
 -- >>> 01_tables/clinical.sql
 -- =============================================================================
 -- 01_tables/clinical.sql
@@ -592,6 +611,8 @@ ALTER TABLE scheduling.doctor_availability_series
     ADD CONSTRAINT uq_doctor_availability_series_id_doctor_id UNIQUE (id, doctor_id);
 ALTER TABLE scheduling.appointment
     ADD CONSTRAINT uq_appointment_id_patient_id UNIQUE (id, patient_id);
+ALTER TABLE scheduling.calendar_day
+    ADD CONSTRAINT uq_calendar_day_calendar_date UNIQUE (calendar_date);
 
 -- >>> 02_constraints/02_foreign_keys.sql
 -- =============================================================================
@@ -750,6 +771,10 @@ ALTER TABLE scheduling.appointment_report_log
     ADD CONSTRAINT fk_appointment_report_log_created_by FOREIGN KEY (created_by) REFERENCES app."user" (id),
     ADD CONSTRAINT fk_appointment_report_log_updated_by FOREIGN KEY (updated_by) REFERENCES app."user" (id);
 
+ALTER TABLE scheduling.calendar_day
+    ADD CONSTRAINT fk_calendar_day_created_by FOREIGN KEY (created_by) REFERENCES app."user" (id),
+    ADD CONSTRAINT fk_calendar_day_updated_by FOREIGN KEY (updated_by) REFERENCES app."user" (id);
+
 ALTER TABLE clinical.medical_record
     ADD CONSTRAINT fk_medical_record_created_by FOREIGN KEY (created_by) REFERENCES app."user" (id),
     ADD CONSTRAINT fk_medical_record_updated_by FOREIGN KEY (updated_by) REFERENCES app."user" (id);
@@ -857,6 +882,12 @@ ALTER TABLE scheduling.appointment_report_log
         OR (action = 'generate' AND export_format IS NULL)),
     ADD CONSTRAINT ck_appointment_report_log_row_count CHECK (row_count >= 0);
 
+-- Un feriado necesita nombre; un dia laborable no lo lleva.
+ALTER TABLE scheduling.calendar_day
+    ADD CONSTRAINT ck_calendar_day_holiday_name CHECK (
+        (is_holiday AND holiday_name IS NOT NULL AND btrim(holiday_name) <> '')
+        OR (NOT is_holiday AND holiday_name IS NULL));
+
 -- ---------------------------------------------------------------------------
 -- clinical
 -- ---------------------------------------------------------------------------
@@ -888,10 +919,14 @@ ALTER TABLE messaging.reminder_template
 
 -- app
 CREATE INDEX ix_user_token_user_id_token_type_id ON app.user_token (user_id, token_type_id);
+-- Confirmacion y restablecimiento: buscar el token por su hash.
+CREATE INDEX ix_user_token_token_type_id_token_hash ON app.user_token (token_type_id, token_hash);
 -- Purga de registros pendientes de confirmacion.
 CREATE INDEX ix_user_created_at_unconfirmed ON app."user" (created_at) WHERE is_email_confirmed = false;
 -- Sesiones activas de un usuario (limite de 5, revocar todas).
 CREATE INDEX ix_user_session_user_id_active ON app.user_session (user_id) WHERE revoked_at IS NULL;
+-- Permite encontrar al dueno de un hash rotado al detectar la reutilizacion.
+CREATE INDEX ix_user_session_previous_refresh_token_hash ON app.user_session (previous_refresh_token_hash) WHERE previous_refresh_token_hash IS NOT NULL;
 
 -- people
 CREATE INDEX ix_doctor_province_id_municipality_id ON people.doctor (province_id, municipality_id);
@@ -1239,6 +1274,10 @@ CREATE TRIGGER tg_doctor_availability_set_updated_at
 
 CREATE TRIGGER tg_appointment_set_updated_at
     BEFORE UPDATE ON scheduling.appointment
+    FOR EACH ROW EXECUTE FUNCTION app.sp_audit_set_updated_at();
+
+CREATE TRIGGER tg_calendar_day_set_updated_at
+    BEFORE UPDATE ON scheduling.calendar_day
     FOR EACH ROW EXECUTE FUNCTION app.sp_audit_set_updated_at();
 
 CREATE TRIGGER tg_reminder_template_set_updated_at

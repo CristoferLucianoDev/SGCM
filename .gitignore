@@ -480,3 +480,10 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+#auto-generate feautre.cs
+*.feature.cs
+
+# instrucciones locales de Claude Code
+CLAUDE.md
+AGENTS.md

@@ -154,6 +154,10 @@ ALTER TABLE scheduling.appointment_report_log
     ADD CONSTRAINT fk_appointment_report_log_created_by FOREIGN KEY (created_by) REFERENCES app."user" (id),
     ADD CONSTRAINT fk_appointment_report_log_updated_by FOREIGN KEY (updated_by) REFERENCES app."user" (id);
 
+ALTER TABLE scheduling.calendar_day
+    ADD CONSTRAINT fk_calendar_day_created_by FOREIGN KEY (created_by) REFERENCES app."user" (id),
+    ADD CONSTRAINT fk_calendar_day_updated_by FOREIGN KEY (updated_by) REFERENCES app."user" (id);
+
 ALTER TABLE clinical.medical_record
     ADD CONSTRAINT fk_medical_record_created_by FOREIGN KEY (created_by) REFERENCES app."user" (id),
     ADD CONSTRAINT fk_medical_record_updated_by FOREIGN KEY (updated_by) REFERENCES app."user" (id);
