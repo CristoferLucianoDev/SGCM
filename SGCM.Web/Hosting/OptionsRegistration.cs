@@ -29,6 +29,8 @@ public static class OptionsRegistration
         services.AddValidatedOptions<PasswordResetLimitsOptions, PasswordResetLimitsOptionsValidator>(
             configuration, PasswordResetLimitsOptions.SectionName);
         services.AddValidatedOptions<WorkerOptions, WorkerOptionsValidator>(configuration, WorkerOptions.SectionName);
+        services.AddValidatedOptions<ReverseProxyOptions, ReverseProxyOptionsValidator>(
+            configuration, ReverseProxyOptions.SectionName);
 
         services.AddOptions<ApiDocumentationOptions>()
             .Bind(configuration.GetSection(ApiDocumentationOptions.SectionName));
