@@ -20,6 +20,8 @@ export class ConfirmModal {
 
   protected readonly busy = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  /** Error de la API que corresponde al campo del motivo; se muestra junto a él. */
+  protected readonly reasonError = signal<string | null>(null);
   protected readonly reason = signal('');
 
   constructor() {
@@ -29,6 +31,7 @@ export class ConfirmModal {
       if (request !== null && !dialog.open) {
         this.busy.set(false);
         this.errorMessage.set(null);
+        this.reasonError.set(null);
         this.reason.set('');
         dialog.showModal();
         // El contenido se pinta en este mismo ciclo, después del efecto: se enfoca en el siguiente turno.
@@ -48,11 +51,18 @@ export class ConfirmModal {
 
     this.busy.set(true);
     this.errorMessage.set(null);
+    this.reasonError.set(null);
     try {
       await action(this.reason().trim());
       request.resolve(true);
     } catch (error: unknown) {
-      this.errorMessage.set(readMessage(error));
+      const message = readMessage(error);
+      const code = readCode(error);
+      if (code !== null && request.options.reason?.errorCodes?.test(code) === true) {
+        this.reasonError.set(message);
+      } else {
+        this.errorMessage.set(message);
+      }
     } finally {
       this.busy.set(false);
     }
@@ -79,7 +89,13 @@ export class ConfirmModal {
 
   protected onReasonInput(event: Event): void {
     this.reason.set((event.target as HTMLTextAreaElement).value);
+    this.reasonError.set(null);
   }
+}
+
+function readCode(error: unknown): string | null {
+  const code = typeof error === 'object' && error !== null && 'code' in error ? (error as { code: unknown }).code : null;
+  return typeof code === 'string' ? code : null;
 }
 
 function readMessage(error: unknown): string {

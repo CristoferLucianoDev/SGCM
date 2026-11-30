@@ -1,17 +1,86 @@
-<div class="page-head">
-  <div><h1>Historial de {{ patientName }}</h1></div>
-  <a class="btn btn-ghost" routerLink="/inicio">Volver a la agenda</a>
+<div class="page-head"><div><h1>Historial</h1><p class="muted">Tus consultas completadas y el historial clínico de cada paciente.</p></div></div>
+
+<form class="panel filter-bar" style="--cols: 3" (submit)="$event.preventDefault()" role="search" aria-label="Filtrar consultas completadas">
+  <div class="field"><label for="h-desde">Desde</label><input class="input" type="date" id="h-desde" [value]="view().from ?? ''" (change)="setFrom($event)"></div>
+  <div class="field"><label for="h-hasta">Hasta</label><input class="input" type="date" id="h-hasta" [value]="view().to ?? ''" (change)="setTo($event)"></div>
+  <div class="field"><label for="h-pac">Paciente</label><input class="input" type="search" id="h-pac" placeholder="Nombre del paciente" autocomplete="off" [value]="view().patientName" (input)="onSearchInput($event)"></div>
+</form>
+
+<div class="panel">
+  @if (problem(); as issue) {
+    <div class="state" role="alert">
+      <p>{{ issue.message }}</p>
+      @if (issue.retry) {
+        <button class="btn btn-sm" type="button" (click)="completed.reload()">Reintentar</button>
+      } @else if (hasFilters()) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">Limpiar filtros</button>
+      }
+    </div>
+  } @else {
+    <div class="table-wrap table-cards">
+      <table>
+        <thead>
+          <tr><th>Fecha</th><th>Hora</th><th>Paciente</th><th>Especialidad</th><th>Estado</th><th><span class="sr">Acciones</span></th></tr>
+        </thead>
+        @if (initialLoading() || !data()) {
+          <tbody appSkeletonTable [columns]="6" [rows]="5"></tbody>
+        } @else {
+          <tbody>
+            @for (row of data()!.items; track row.appointmentId) {
+              <tr>
+                <td class="num" data-label="Fecha">{{ formatDate(row.startsAt) }}</td>
+                <td class="num" data-label="Hora">{{ formatTimes(row.startsAt, row.endsAt) }}</td>
+                <td data-label="Paciente">{{ row.patientName }}</td>
+                <td data-label="Especialidad">{{ row.specialtyName }}</td>
+                <td data-label="Estado"><app-status-badge [status]="toUiStatus(row.status)" /></td>
+                <td class="actions">
+                  <div class="row">
+                    <button class="btn btn-ghost btn-sm" type="button" (click)="open(row.appointmentId)">Ver detalle<span class="sr"> de la consulta de {{ row.patientName }} del {{ formatDate(row.startsAt) }}</span></button>
+                    <button class="btn btn-ghost btn-sm" type="button" (click)="showHistory(row.patientId, row.patientName)">Ver historial<span class="sr"> clínico de {{ row.patientName }}</span></button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+    @if (data(); as list) {
+      @if (list.totalCount === 0) {
+        <div class="state">
+          @if (hasFilters()) {
+            <p>No encontramos consultas completadas con esos filtros.</p>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">Limpiar filtros</button>
+          } @else {
+            <p>Todavía no tienes consultas completadas.</p>
+          }
+        </div>
+      } @else if (list.totalCount > pageSize) {
+        <app-pagination [total]="list.totalCount" [pageSize]="pageSize" unit="consultas" [page]="view().pageNumber" (pageChange)="goToPage($event)" />
+      }
+    }
+  }
 </div>
 
-<div class="two-col">
-  <div class="panel"><app-history-timeline [entries]="entries" [loading]="loading()" /></div>
-  <form class="panel pad" style="display: grid; gap: 1rem" (submit)="save($event)">
-    <h2 class="h3">Registrar consulta de hoy</h2>
-    <p class="small muted">{{ consultation }}</p>
-    <div class="field"><label for="h-d">Diagnóstico</label><textarea class="input" id="h-d" [value]="diagnosis"></textarea></div>
-    <div class="field"><label for="h-t">Tratamiento</label><textarea class="input" id="h-t" [value]="treatment"></textarea></div>
-    <div class="field"><label for="h-n">Notas</label><textarea class="input" id="h-n" [value]="notes"></textarea></div>
-    <p class="small muted">Los cambios posteriores se guardan como una nueva versión.</p>
-    <button class="btn" type="submit">Guardar registro</button>
-  </form>
-</div>
+@if (view().patientId !== null) {
+  <section class="panel history-panel" aria-labelledby="historial-titulo">
+    <div class="history-head">
+      <h2 class="h3" id="historial-titulo">{{ historyTitle() }}</h2>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="closeHistory()">Cerrar historial</button>
+    </div>
+    @if (historyProblem(); as issue) {
+      <div class="state" role="alert">
+        <p>{{ issue.message }}</p>
+        @if (issue.retry) {
+          <button class="btn btn-sm" type="button" (click)="history.reload()">Reintentar</button>
+        }
+      </div>
+    } @else if (!historyLoading() && entries().length === 0) {
+      <div class="state"><p>Este paciente todavía no tiene consultas con registro en su historial.</p></div>
+    } @else {
+      <app-history-timeline [entries]="entries()" [loading]="historyLoading()" />
+    }
+  </section>
+}
+
+<app-doctor-appointment-panel [appointmentId]="openId()" (closed)="closePanel()" (changed)="completed.reload(); history.reload()" />

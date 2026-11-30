@@ -1,0 +1,47 @@
+<form class="reminder-form" [formGroup]="form" (submit)="save($event)" novalidate>
+  <p class="muted">Programa un mensaje para el paciente de esta cita. Puedes partir de una plantilla y editar el texto.</p>
+  @if (topError(); as message) {
+    <div class="notice notice-error" role="alert">{{ message }}</div>
+  }
+  <div class="field">
+    <label for="rm-plantilla">Plantilla</label>
+    <select class="input" id="rm-plantilla" formControlName="templateId" [attr.aria-describedby]="templatesError() ? 'rm-plantilla-err' : null">
+      <option value="">Mensaje libre</option>
+      @for (template of templateOptions(); track template.id) { <option [value]="template.id">{{ template.name }}</option> }
+    </select>
+    @if (templatesError(); as message) {
+      <span class="error" id="rm-plantilla-err" role="alert">{{ message }} <button class="link-btn" type="button" (click)="templates.reload()">Reintentar</button></span>
+    }
+  </div>
+  @if (previewError(); as message) {
+    <div class="notice notice-error" role="alert">{{ message }} <button class="link-btn" type="button" (click)="preview.reload()">Reintentar</button></div>
+  }
+  @if (subject(); as text) {
+    <p class="small muted">Asunto: <strong>{{ text }}</strong></p>
+  }
+  <div class="field">
+    <label for="rm-mensaje">Mensaje</label>
+    <textarea class="input" id="rm-mensaje" formControlName="message" [attr.aria-busy]="preview.isLoading()" [class.is-invalid]="err('message')" [attr.aria-invalid]="err('message') ? 'true' : null" [attr.aria-describedby]="err('message') ? 'rm-mensaje-err' : null"></textarea>
+    @if (err('message'); as message) { <span class="error" id="rm-mensaje-err" role="alert">{{ message }}</span> }
+  </div>
+  <fieldset class="when">
+    <legend>Cuándo se envía</legend>
+    <div class="field">
+      <label for="rm-fecha">Fecha</label>
+      <input class="input" id="rm-fecha" type="date" formControlName="date" [class.is-invalid]="err('when')" [attr.aria-invalid]="err('when') ? 'true' : null" [attr.aria-describedby]="err('when') ? 'rm-cuando-err' : null">
+    </div>
+    <div class="field">
+      <label for="rm-hora">Hora</label>
+      <input class="input" id="rm-hora" type="time" formControlName="time" [class.is-invalid]="err('when')" [attr.aria-invalid]="err('when') ? 'true' : null" [attr.aria-describedby]="err('when') ? 'rm-cuando-err' : null">
+    </div>
+    @if (err('when'); as message) {
+      <span class="error when-error" id="rm-cuando-err" role="alert">{{ message }}</span>
+    } @else if (whenText(); as text) {
+      <span class="hint when-error">Se enviará el {{ text }}.</span>
+    }
+  </fieldset>
+  <div class="row">
+    <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Programando">Programar recordatorio</button>
+    <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="cancelled.emit()">Volver</button>
+  </div>
+</form>

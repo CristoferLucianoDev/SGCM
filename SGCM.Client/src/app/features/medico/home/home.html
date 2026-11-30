@@ -1,37 +1,55 @@
 <div class="page-head">
-  <div><h1>{{ greeting }}</h1><p class="muted">{{ todayLong }}</p></div>
+  <div><h1>{{ greeting() }}</h1><p class="muted">{{ todayLong() }}</p></div>
   <a class="btn btn-ghost" routerLink="/disponibilidad">Editar disponibilidad</a>
 </div>
 
-<div class="two-col">
-  <app-calendar-panel
-    [days]="days" [events]="events" [availability]="availability" [weekLabel]="weekLabel" [dayLabel]="dayLabel"
-    [nowHour]="nowHour" [nowLabel]="nowLabel" [showLive]="true" [loading]="loading()"
-    (eventSelected)="selected.set($event)"
-  />
-  <aside class="panel summary">
-    <div class="row" style="justify-content: space-between">
-      <h2 class="h3">Solicitudes pendientes</h2>
-      <span class="badge st-pendiente">{{ requests.length }}</span>
-    </div>
-    <div>
-      @for (request of requests; track request.patient) {
-        <article class="req">
-          <strong>{{ request.patient }}</strong>
-          <span class="small muted">{{ request.when }}</span>
-          @if (request.reason) {
-            <span class="small">"{{ request.reason }}"</span>
-          }
-          <span class="deadline">{{ request.deadline }}</span>
-          <div class="row">
-            <button class="btn btn-sm" type="button" (click)="confirm()">Confirmar</button>
-            <button class="btn btn-danger btn-sm" type="button" (click)="reject()">Rechazar</button>
-            <button class="btn btn-ghost btn-sm" type="button">Reprogramar</button>
-          </div>
-        </article>
+<div class="home-grid">
+  @if (calendarProblem(); as issue) {
+    <div class="panel state" role="alert">
+      <p>{{ issue.message }}</p>
+      @if (issue.retry) {
+        <button class="btn btn-sm" type="button" (click)="calendar.reload()">Reintentar</button>
       }
     </div>
+  } @else {
+    <app-calendar-panel
+      [days]="days()" [events]="events()" [weekLabel]="weekLabel()" [dayLabel]="dayLabel()" [focusDay]="focusDay()"
+      [(mode)]="mode" [compact]="narrow()" [nowHour]="nowHour()" [nowLabel]="'Ahora'" [firstHour]="range().firstHour"
+      [hours]="range().hours" [showLive]="true" [loading]="calendarLoading()"
+      (navigate)="navigate($event)" (eventSelected)="selectedId.set($event)"
+    />
+  }
+  <aside class="panel summary" aria-labelledby="pendientes-titulo">
+    <div class="row" style="justify-content: space-between">
+      <h2 class="h3" id="pendientes-titulo">Solicitudes pendientes</h2>
+      @if (pendingPage(); as page) {
+        <span class="badge st-pendiente">{{ page.totalCount }}</span>
+      }
+    </div>
+    @if (pendingProblem(); as message) {
+      <div class="state" role="alert">
+        <p>{{ message }}</p>
+        <button class="btn btn-sm" type="button" (click)="pending.reload()">Reintentar</button>
+      </div>
+    } @else if (pendingLoading() && !pendingPage()) {
+      <app-skeleton-rows [count]="3" [avatar]="false" />
+    } @else if (pendingPage(); as page) {
+      @for (request of page.items; track request.appointmentId) {
+        <article class="req">
+          <strong>{{ request.patientName }}</strong>
+          <span class="small muted">{{ formatDate(request.startsAt) }}, {{ formatTimes(request.startsAt, request.endsAt) }}. {{ request.specialtyName }}.</span>
+          <div class="row">
+            <button class="btn btn-sm" type="button" (click)="selectedId.set(request.appointmentId)">Ver detalle<span class="sr"> de la solicitud de {{ request.patientName }}</span></button>
+          </div>
+        </article>
+      } @empty {
+        <p class="small muted pending-empty">No tienes solicitudes pendientes.</p>
+      }
+      @if (page.totalCount > page.items.length) {
+        <a class="link-btn small pending-more" routerLink="/citas" [queryParams]="{ estado: 'pending' }">Ver las {{ page.totalCount }} solicitudes</a>
+      }
+    }
   </aside>
 </div>
 
-<app-appointment-drawer role="doctor" [appointment]="selected()" (closed)="selected.set(null)" />
+<app-doctor-appointment-panel [appointmentId]="selectedId()" (closed)="selectedId.set(null)" (changed)="refresh()" />

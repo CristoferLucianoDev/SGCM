@@ -11,11 +11,14 @@ using SGCM.Data.Domain.Scheduling.Appointments;
 namespace SGCM.Data.Infrastructure.Persistence.Readers;
 
 /// <summary>
-/// Lee la vista <c>scheduling.vw_doctor_schedule</c>. Los filtros se componen con LINQ sobre la consulta de la vista,
-/// así que el conteo y la página comparten el mismo WHERE.
+/// Lee las citas del médico con la misma forma que la vista <c>scheduling.vw_doctor_schedule</c>, pero sobre la tabla,
+/// porque la vista solo incluye las activas y las completadas también se consultan. Los filtros se componen con LINQ,
+/// así que el conteo y la página comparten el mismo WHERE; sin estados en el filtro se devuelven solo las activas.
 /// </summary>
 internal sealed class DoctorScheduleReader(AppDbContext context, IOptions<SchedulingOptions> options) : IDoctorScheduleReader
 {
+    private static readonly AppointmentStatus[] ActiveStatuses = [AppointmentStatus.Pending, AppointmentStatus.Confirmed];
+
     private readonly BusinessCalendar _calendar = BusinessCalendar.ForTimeZone(options.Value.TimeZone);
 
     public async Task<PagedResult<DoctorScheduleItemDto>> ListAsync(
@@ -36,7 +39,7 @@ internal sealed class DoctorScheduleReader(AppDbContext context, IOptions<Schedu
     public async Task<IReadOnlyList<DoctorScheduleItemDto>> ListRangeAsync(
         int doctorId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        var filter = new DoctorScheduleFilter(null, from, to, null, DoctorScheduleSort.Ascending);
+        var filter = new DoctorScheduleFilter([], from, to, null, DoctorScheduleSort.Ascending);
         var rows = await ApplyFilters(Schedule(doctorId), filter)
             .OrderBy(row => row.StartsAt).ThenBy(row => row.Id)
             .ToListAsync(cancellationToken);
@@ -44,19 +47,23 @@ internal sealed class DoctorScheduleReader(AppDbContext context, IOptions<Schedu
         return rows.Select(ToDto).ToList();
     }
 
-    public async Task<DoctorAppointmentDetailDto?> GetDetailAsync(
+    public async Task<DoctorAppointmentDetailData?> GetDetailAsync(
         int doctorId, int appointmentId, CancellationToken cancellationToken)
     {
         // El correo del paciente no está en la vista; sale de su cuenta.
         var row = await context.Database.SqlQuery<DetailRow>($"""
-            SELECT schedule.id, schedule.patient_id, schedule.patient_first_name, schedule.patient_last_name,
-                   schedule.patient_phone_number, patient_user.email AS patient_email, schedule.specialty_id,
-                   schedule.specialty_name, schedule.starts_at, schedule.ends_at, schedule.status,
-                   schedule.is_in_progress, schedule.reason_for_visit
-            FROM scheduling.vw_doctor_schedule schedule
-            JOIN people.patient patient ON patient.id = schedule.patient_id
+            SELECT appointment.id, appointment.patient_id, patient.first_name AS patient_first_name,
+                   patient.last_name AS patient_last_name, patient.phone_number AS patient_phone_number,
+                   patient_user.email AS patient_email, appointment.specialty_id, specialty.name AS specialty_name,
+                   appointment.starts_at, appointment.ends_at, appointment.status,
+                   (appointment.status = 'confirmed' AND now() >= appointment.starts_at AND now() < appointment.ends_at)
+                       AS is_in_progress,
+                   appointment.reason_for_visit
+            FROM scheduling.appointment appointment
+            JOIN people.patient patient ON patient.id = appointment.patient_id
             JOIN app."user" patient_user ON patient_user.id = patient.user_id
-            WHERE schedule.id = {appointmentId} AND schedule.doctor_id = {doctorId}
+            JOIN people.specialty specialty ON specialty.id = appointment.specialty_id
+            WHERE appointment.id = {appointmentId} AND appointment.doctor_id = {doctorId}
             """).SingleOrDefaultAsync(cancellationToken);
 
         if (row is null) return null;
@@ -64,7 +71,7 @@ internal sealed class DoctorScheduleReader(AppDbContext context, IOptions<Schedu
         var start = _calendar.ToLocal(row.StartsAt);
         var end = _calendar.ToLocal(row.EndsAt);
 
-        return new DoctorAppointmentDetailDto(
+        return new DoctorAppointmentDetailData(
             row.Id,
             row.PatientId,
             $"{row.PatientFirstName.Trim()} {row.PatientLastName.Trim()}",
@@ -82,22 +89,28 @@ internal sealed class DoctorScheduleReader(AppDbContext context, IOptions<Schedu
             row.ReasonForVisit);
     }
 
+    // Todos los estados: el filtro decide cuáles se devuelven. is_in_progress se calcula igual que en la vista.
     private IQueryable<ScheduleRow> Schedule(int doctorId) =>
         context.Database.SqlQuery<ScheduleRow>($"""
-            SELECT id, doctor_id, patient_id, patient_first_name, patient_last_name, specialty_id, specialty_name,
-                   starts_at, ends_at, status, is_in_progress
-            FROM scheduling.vw_doctor_schedule
-            WHERE doctor_id = {doctorId}
+            SELECT appointment.id, appointment.doctor_id, appointment.patient_id,
+                   patient.first_name AS patient_first_name, patient.last_name AS patient_last_name,
+                   appointment.specialty_id, specialty.name AS specialty_name, appointment.starts_at,
+                   appointment.ends_at, appointment.status,
+                   (appointment.status = 'confirmed' AND now() >= appointment.starts_at AND now() < appointment.ends_at)
+                       AS is_in_progress
+            FROM scheduling.appointment appointment
+            JOIN people.patient patient ON patient.id = appointment.patient_id
+            JOIN people.specialty specialty ON specialty.id = appointment.specialty_id
+            WHERE appointment.doctor_id = {doctorId}
             """);
 
     // El rango de fechas locales se convierte a UTC: [inicio de from, inicio del día siguiente a to).
     private IQueryable<ScheduleRow> ApplyFilters(IQueryable<ScheduleRow> query, DoctorScheduleFilter filter)
     {
-        if (filter.Status is { } status)
-        {
-            var stored = status.ToString().ToLowerInvariant();
-            query = query.Where(row => row.Status == stored);
-        }
+        // Sin estados es la agenda: solo las citas activas.
+        var statuses = filter.Statuses.Count > 0 ? filter.Statuses : ActiveStatuses;
+        var stored = statuses.Select(status => status.ToString().ToLowerInvariant()).ToArray();
+        query = query.Where(row => stored.Contains(row.Status));
 
         if (filter.From is { } from)
         {

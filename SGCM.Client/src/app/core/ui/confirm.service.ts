@@ -9,8 +9,11 @@ export interface ConfirmOptions {
   readonly text: string;
   /** Pares etiqueta y valor que se muestran para que el usuario revise antes de confirmar. */
   readonly data?: readonly (readonly [label: string, value: string])[];
-  /** Campo de texto para el motivo; si se omite, el modal no lo muestra. */
-  readonly reason?: { readonly label: string; readonly hint?: string };
+  /**
+   * Campo de texto para el motivo; si se omite, el modal no lo muestra. `errorCodes` son los códigos de la API
+   * que corresponden al motivo: su mensaje se muestra en el campo y los demás errores, arriba del modal.
+   */
+  readonly reason?: { readonly label: string; readonly hint?: string; readonly errorCodes?: RegExp };
   readonly confirmLabel: string;
   readonly cancelLabel?: string;
   readonly loadingLabel: string;
@@ -18,9 +21,18 @@ export interface ConfirmOptions {
   readonly tone?: 'danger' | 'primary';
   /**
    * Operación que se ejecuta al confirmar. El modal muestra la carga mientras dura y se cierra
-   * si termina bien; si rechaza con un objeto que tenga `message`, se queda abierto mostrándolo.
+   * si termina bien; si rechaza con un objeto que tenga `message`, se queda abierto mostrándolo
+   * (un `ConfirmActionError` con `code` permite ubicarlo en el campo del motivo).
    */
   readonly action?: (reason: string) => Promise<void>;
+}
+
+/** Error de la acción de un modal; el `code` de la API decide si el mensaje va en el campo del motivo o arriba. */
+export class ConfirmActionError extends Error {
+  constructor(message: string, readonly code: string | null) {
+    super(message);
+    this.name = 'ConfirmActionError';
+  }
 }
 
 export interface ConfirmRequest {

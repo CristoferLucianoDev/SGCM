@@ -79,3 +79,19 @@ export const SLOTS_API = {
 
 export const CHANGE_PASSWORD_API = '/api/auth/change-password';
 
+
+/** Agenda, acciones sobre citas, registro clínico y recordatorios del médico autenticado. */
+export const DOCTOR_API = {
+  profile: '/api/doctors/me/profile',
+  appointments: '/api/doctors/me/appointments',
+  calendar: '/api/doctors/me/appointments/calendar',
+  appointment: (id: number): string => `/api/doctors/me/appointments/${id}`,
+  action: (id: number, action: 'confirm' | 'reject' | 'cancel' | 'reschedule' | 'extend' | 'complete'): string =>
+    `/api/doctors/me/appointments/${id}/${action}`,
+  medicalRecord: (id: number): string => `/api/doctors/me/appointments/${id}/medical-record`,
+  reminderPreview: (id: number): string => `/api/doctors/me/appointments/${id}/reminders/preview`,
+  reminders: (id: number): string => `/api/doctors/me/appointments/${id}/reminders`,
+  reminderTemplates: '/api/doctors/me/reminder-templates',
+  availableSlots: '/api/doctors/me/available-slots',
+  patientMedicalHistory: (patientId: number): string => `/api/doctors/me/patients/${patientId}/medical-history`,
+} as const;

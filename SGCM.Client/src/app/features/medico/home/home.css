@@ -1,3 +1,6 @@
 .req { padding: 1rem 0; border-top: 1px solid var(--line-soft); display: grid; gap: .45rem; }
 .req:first-of-type { border-top: 0; }
-.deadline { font-size: .8rem; font-weight: 700; color: var(--st-pend-tx); }
+.pending-empty, .pending-more { display: block; margin-top: .75rem; }
+/* El calendario necesita el ancho completo para mostrar los siete días; las solicitudes pasan a su lado solo en pantallas amplias. */
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+@media (min-width: 1600px) { .home-grid { grid-template-columns: minmax(0, 1fr) 320px; } }

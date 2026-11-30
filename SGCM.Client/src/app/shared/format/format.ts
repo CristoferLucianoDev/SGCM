@@ -23,3 +23,16 @@ export function parseId(value: string | null | undefined): number | null {
   const parsed = Number(value);
   return typeof value === 'string' && /^\d+$/.test(value) && Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
+
+const MINUTES_PER_HOUR = 60;
+
+/** Tiempo restante en lenguaje corriente: `45 min`, `2 h` o `3 h 20 min`. Menos de un minuto se muestra como `0 min`. */
+export function formatMinutes(totalMinutes: number): string {
+  const minutes = Math.max(0, Math.floor(totalMinutes));
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  const rest = minutes % MINUTES_PER_HOUR;
+  if (hours === 0) {
+    return `${rest} min`;
+  }
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
