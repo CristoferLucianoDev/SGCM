@@ -116,6 +116,32 @@ public sealed class User : ActivatableAggregateRoot
     }
 
     /// <summary>
+    /// Crea la cuenta de un administrador: el correo ya está confirmado y la cuenta nace activa.
+    /// No lleva contraseña temporal ni cambio obligatorio: el administrador elige su contraseña
+    /// al crearla, y el endpoint de cambio de contraseña temporal es solo para médicos, así que
+    /// con <see cref="MustChangePassword"/> en <c>true</c> quedaría sin forma de continuar.
+    /// La crea la herramienta de alta, no el registro público.
+    /// </summary>
+    /// <param name="email">Correo del administrador.</param>
+    /// <param name="passwordHash">Hash de la contraseña que eligió.</param>
+    /// <returns>El usuario administrador, activo, confirmado y sin paso pendiente.</returns>
+    /// <exception cref="DomainException">Si falta el hash de la contraseña.</exception>
+    public static User CreateAdministrator(Email email, string passwordHash)
+    {
+        ArgumentNullException.ThrowIfNull(email);
+        EnsurePasswordHash(passwordHash);
+
+        return new User
+        {
+            Email = email,
+            PasswordHash = passwordHash,
+            Role = UserRole.Administrator,
+            IsEmailConfirmed = true,
+            MustChangePassword = false
+        };
+    }
+
+    /// <summary>
     /// Reemplaza un registro que nunca se confirmó cuando alguien vuelve a registrarse
     /// con el mismo correo: actualiza la contraseña e invalida el token de confirmación
     /// anterior al emitir uno nuevo.

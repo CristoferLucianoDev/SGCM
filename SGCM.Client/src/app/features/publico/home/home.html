@@ -1,0 +1,111 @@
+<app-public-header />
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Agenda tu consulta con el especialista que necesitas, sin llamar a la clínica.</h1>
+      <p>Busca médicos por especialidad o por zona, revisa su perfil y reserva cuando inicies sesión.</p>
+      <form class="panel search" (submit)="$event.preventDefault()">
+        <div class="field full">
+          <label for="q-nombre">Nombre del médico</label>
+          <input class="input" id="q-nombre" name="nombre" placeholder="Ej. Laura Méndez" autocomplete="off" [value]="nombre() ?? ''" (input)="autoFilters.onSearchInput($event)">
+        </div>
+        <div class="field full">
+          <label for="q-esp">Especialidad</label>
+          <select class="input" id="q-esp" name="especialidad" (change)="autoFilters.select('especialidad', $event)">
+            <option value="" [selected]="filters().specialtyId === null">Todas las especialidades</option>
+            @for (item of specialtyOptions(); track item.id) {
+              <option [value]="item.id" [selected]="item.id === filters().specialtyId">{{ item.name }}</option>
+            }
+          </select>
+          @if (specialties.error()) {
+            <span class="error" role="alert">No pudimos cargar las especialidades. <button class="link-btn" type="button" (click)="specialties.reload()">Reintentar</button></span>
+          }
+        </div>
+        <div class="field">
+          <label for="q-prov">Provincia</label>
+          <select class="input" id="q-prov" name="provincia" (change)="onProvinceChange($event)">
+            <option value="" [selected]="filters().provinceId === null">Cualquiera</option>
+            @for (item of provinceOptions(); track item.id) {
+              <option [value]="item.id" [selected]="item.id === filters().provinceId">{{ item.name }}</option>
+            }
+          </select>
+          @if (provinces.error()) {
+            <span class="error" role="alert">No pudimos cargar las provincias. <button class="link-btn" type="button" (click)="provinces.reload()">Reintentar</button></span>
+          }
+        </div>
+        <div class="field">
+          <label for="q-mun">Municipio</label>
+          <select class="input" id="q-mun" name="municipio" [disabled]="filters().provinceId === null" (change)="autoFilters.select('municipio', $event)">
+            <option value="" [selected]="filters().municipalityId === null">Cualquiera</option>
+            @for (item of municipalityOptions(); track item.id) {
+              <option [value]="item.id" [selected]="item.id === filters().municipalityId">{{ item.name }}</option>
+            }
+          </select>
+          @if (municipalities.error()) {
+            <span class="error" role="alert">No pudimos cargar los municipios. <button class="link-btn" type="button" (click)="municipalities.reload()">Reintentar</button></span>
+          }
+        </div>
+        <app-clear-filters [filters]="autoFilters" />
+      </form>
+    </div>
+
+    <div class="panel doc-list" aria-live="polite" [attr.aria-busy]="results.isLoading()">
+      <header>
+        <h2>{{ heading() }}</h2>
+        @if (results.hasValue() && results.value(); as page) {
+          <span class="muted small">{{ page.totalCount }} {{ page.totalCount === 1 ? 'médico' : 'médicos' }}</span>
+        }
+      </header>
+
+      @if (results.isLoading()) {
+        <app-skeleton-rows [count]="3" />
+      } @else if (errorMessage(); as message) {
+        <div class="state" role="alert">
+          <p>{{ message }}</p>
+          <button class="btn btn-sm" type="button" (click)="results.reload()">Reintentar</button>
+        </div>
+      } @else if (results.hasValue() && results.value(); as page) {
+        @if (page.totalCount === 0) {
+          <div class="state">
+            <p>No encontramos médicos con esos filtros.</p>
+            @if (autoFilters.active()) {
+              <button class="btn btn-ghost btn-sm" type="button" (click)="autoFilters.clear()">Limpiar filtros</button>
+            }
+          </div>
+        } @else {
+          @for (doctor of page.items; track doctor.id) {
+            <article class="doc-row">
+              <div class="avatar" aria-hidden="true">{{ initialsOf(doctor.fullName) }}</div>
+              <div>
+                <h3>{{ doctor.fullName }}</h3>
+                <div class="doc-meta"><span>{{ specialtyNames(doctor) }}</span><span>{{ doctor.municipality.name }}, {{ doctor.province.name }}</span></div>
+                <button class="btn btn-ghost btn-sm doc-profile-btn" type="button" (click)="openProfile(doctor.id)">Ver perfil<span class="sr"> de {{ doctor.fullName }}</span></button>
+              </div>
+              <div class="fee">{{ formatFee(doctor.consultationFee) }}<span>por consulta</span></div>
+            </article>
+          }
+          @if (page.totalCount > pageSize) {
+            <app-pagination [total]="page.totalCount" [pageSize]="pageSize" unit="médicos" [page]="filters().pageNumber" (pageChange)="goToPage($event)" />
+          }
+        }
+      }
+      <div class="doc-list-actions">
+        <a class="btn btn-sm" routerLink="/login">Iniciar sesión para reservar</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="how">
+    <h2>Cómo reservar</h2>
+    <ol>
+      @for (step of steps; track step.title) {
+        <li><h3>{{ step.title }}</h3><p>{{ step.text }}</p></li>
+      }
+    </ol>
+  </section>
+</main>
+
+<app-site-footer />
+
+<app-doctor-profile-dialog [doctorId]="profileId()" (closed)="closeProfile()" />

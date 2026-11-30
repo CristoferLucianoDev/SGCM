@@ -1,0 +1,2 @@
+.pub-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 1180px; margin: 0 auto; padding: 1.1rem 1.5rem; flex-wrap: wrap; }
+@media (max-width: 480px) { .pub-header { padding: 1rem; } }

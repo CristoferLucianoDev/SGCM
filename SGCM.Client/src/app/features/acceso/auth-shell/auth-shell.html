@@ -1,0 +1,32 @@
+<div class="slide-page">
+  <div class="slide-card" [class.is-register]="registerMode()">
+    <div class="slide-mobile-brand"><app-brand [subtitle]="false" /></div>
+
+    <div class="slide-form slide-signin" [attr.inert]="registerMode() ? '' : null">
+      <ng-content select="[signin]" />
+    </div>
+
+    <div class="slide-form slide-signup" [attr.inert]="registerMode() ? null : ''">
+      <ng-content select="[signup]" />
+    </div>
+
+    <div class="slide-overlay">
+      <div class="slide-track">
+        <div class="slide-panel slide-panel-left" [attr.inert]="registerMode() ? null : ''">
+          <span class="slide-logo"><svg><use href="#i-logo" /></svg></span>
+          <span class="slide-name">SGCM</span>
+          <p class="slide-slogan">Tu salud, a la hora que la necesitas.</p>
+          <p class="slide-text">¿Ya tienes cuenta?</p>
+          <a class="btn slide-switch" routerLink="/login">Iniciar sesión</a>
+        </div>
+        <div class="slide-panel slide-panel-right" [attr.inert]="registerMode() ? '' : null">
+          <span class="slide-logo"><svg><use href="#i-logo" /></svg></span>
+          <span class="slide-name">SGCM</span>
+          <p class="slide-slogan">Tu salud, a la hora que la necesitas.</p>
+          <p class="slide-text">¿Todavía no tienes cuenta?</p>
+          <a class="btn slide-switch" routerLink="/registro">Crear cuenta</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

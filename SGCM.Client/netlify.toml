@@ -1,0 +1,30 @@
+[build]
+  base = "SGCM.Client"
+  command = "npm ci && npm run build"
+  publish = "dist/sgcm-client/browser"
+
+[build.environment]
+  # Misma versión de Node que usa el job "Cliente web" del CI (.github/workflows/ci.yml), para que el sitio se
+  # compile en Netlify con el mismo entorno con el que se prueba.
+  NODE_VERSION = "24"
+
+# El proxy de la API va primero: Netlify aplica la primera regla que coincide, y la de la SPA
+# capturaría /api/* si estuviera antes.
+[[redirects]]
+  from = "/api/*"
+  to = "https://sgcm-2i44.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

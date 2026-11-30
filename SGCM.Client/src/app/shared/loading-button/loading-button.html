@@ -1,0 +1,5 @@
+@if (loading()) {
+  <svg class="spin" aria-hidden="true"><use href="#i-spin" /></svg>{{ loadingLabel() }}
+} @else {
+  <ng-content />
+}

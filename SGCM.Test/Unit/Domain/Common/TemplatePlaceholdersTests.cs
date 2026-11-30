@@ -6,6 +6,20 @@ namespace SGCM.Test.Unit.Domain.Common;
 public class TemplatePlaceholdersTests
 {
     [Fact]
+    public void Los_marcadores_de_recordatorio_tienen_nombre_valido_descripcion_y_se_escriben_con_llaves()
+    {
+        TemplatePlaceholders.ReminderPlaceholders.Count.ShouldBe(5);
+        foreach (var placeholder in TemplatePlaceholders.ReminderPlaceholders)
+        {
+            placeholder.Token.ShouldBe("{" + placeholder.Name + "}");
+            placeholder.Description.ShouldNotBeNullOrWhiteSpace();
+            TemplatePlaceholders.Extract(placeholder.Token).ShouldBe([placeholder.Name]);
+        }
+
+        TemplatePlaceholders.ReminderPlaceholders.Select(placeholder => placeholder.Name).Distinct().Count().ShouldBe(5);
+    }
+
+    [Fact]
     public void Extract_devuelve_las_variables_sin_repetir()
     {
         var variables = TemplatePlaceholders.Extract("Hola {Name}, tu cita es el {Date}. Gracias, {Name}.");

@@ -4,10 +4,13 @@ using SGCM.Data.Application.Scheduling.Queries.GetDoctorSchedule;
 
 namespace SGCM.Data.Application.Abstractions.Persistence;
 
-/// <summary>Lee la agenda del médico desde la vista <c>scheduling.vw_doctor_schedule</c>: citas pendientes y confirmadas.</summary>
+/// <summary>Lee las citas del médico: la agenda (pendientes y confirmadas) o, si se pide, también las completadas.</summary>
 public interface IDoctorScheduleReader
 {
-    /// <summary>Una página de la agenda con los filtros combinados y el orden pedido.</summary>
+    /// <summary>
+    /// Una página de citas con los filtros combinados y el orden pedido. Sin estados en el filtro, la agenda: pendientes y
+    /// confirmadas.
+    /// </summary>
     Task<PagedResult<DoctorScheduleItemDto>> ListAsync(
         int doctorId, DoctorScheduleFilter filter, int pageNumber, int pageSize, CancellationToken cancellationToken);
 
@@ -16,8 +19,8 @@ public interface IDoctorScheduleReader
         int doctorId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Detalle de una cita de la agenda con el contacto del paciente; <c>null</c> si no existe, es de otro médico o ya
-    /// no está activa.
+    /// Detalle de una cita del médico, en cualquier estado, con el contacto del paciente; <c>null</c> si no existe o es
+    /// de otro médico.
     /// </summary>
-    Task<DoctorAppointmentDetailDto?> GetDetailAsync(int doctorId, int appointmentId, CancellationToken cancellationToken);
+    Task<DoctorAppointmentDetailData?> GetDetailAsync(int doctorId, int appointmentId, CancellationToken cancellationToken);
 }

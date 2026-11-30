@@ -44,11 +44,13 @@ public sealed class AvailabilityBlocksController : ApiControllerBase
     /// <summary>Avisa cuántas citas se cancelarían al cerrar o reprogramar un bloque propio, antes de confirmar.</summary>
     /// <remarks>
     /// Sin <c>startsAt</c> ni <c>endsAt</c> evalúa el cierre del bloque; con los dos, la reprogramación a ese horario.
-    /// Indica si el motivo es obligatorio y, si alguna cita empieza pronto, la advertencia con las palabras mínimas.
+    /// Indica si el motivo es obligatorio y, si alguna cita empieza pronto, la advertencia con las palabras mínimas, y
+    /// lista las citas que se cancelarían con el nombre del paciente; por eso la respuesta no se guarda en ninguna caché.
     /// Un bloque de otro médico responde 404.
     /// </remarks>
     [HttpGet("{blockId:int}/affected-appointments")]
     [Authorize(Roles = nameof(UserRole.Doctor))]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(typeof(AffectedAppointmentsResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

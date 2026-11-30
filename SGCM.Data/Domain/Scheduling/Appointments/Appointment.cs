@@ -598,8 +598,20 @@ public sealed class Appointment : AggregateRoot
             if (CanComplete(now)) actions.Add(AppointmentAction.Complete);
         }
 
+        // Las mismas comprobaciones que aplican CreateMedicalRecordVersionCommand y ScheduleReminderCommand.
+        if (EnsureClinicalRecordAllowed(DoctorId, now).IsSuccess) actions.Add(AppointmentAction.RecordMedicalHistory);
+        if (StatusAllowsReminders(Status)) actions.Add(AppointmentAction.ScheduleReminder);
+
         return actions;
     }
+
+    /// <summary>
+    /// Indica si una cita en ese estado admite recordatorios programados por el médico: solo las confirmadas o las
+    /// completadas. Es la regla que usan tanto la programación del recordatorio como las acciones permitidas.
+    /// </summary>
+    /// <param name="status">Estado de la cita.</param>
+    public static bool StatusAllowsReminders(AppointmentStatus status) =>
+        status is AppointmentStatus.Confirmed or AppointmentStatus.Completed;
 
     private bool IsAwaitingConfirmation(DateTimeOffset now, int confirmationDeadlineHours) =>
         Status == AppointmentStatus.Pending && IsWithinDeadline(now, confirmationDeadlineHours);

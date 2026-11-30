@@ -341,16 +341,21 @@ public sealed class DoctorAppointmentsControllerTests
         handler.HandleAsync(Arg.Any<GetDoctorScheduleQuery>(), Arg.Any<CancellationToken>())
             .Returns(Result<PagedResult<DoctorScheduleItemDto>>.Success(new PagedResult<DoctorScheduleItemDto>([ScheduleItem], 2, 10, 11)));
         var request = new DoctorScheduleRequest(
-            AppointmentStatus.Confirmed, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31), "maria", DoctorScheduleSort.Descending, 2, 10);
+            [AppointmentStatusFilter.Confirmed, AppointmentStatusFilter.Completed], new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31), "maria", DoctorScheduleSort.Descending, 2, 10);
 
         var result = await new DoctorAppointmentsController().List(request, handler, cancellation.Token);
 
         var response = result.ShouldBeOfType<OkObjectResult>().Value.ShouldBeOfType<DoctorScheduleResponse>();
         response.Items.ShouldHaveSingleItem().ShouldBe(ScheduleItemResponse);
         (response.PageNumber, response.PageSize, response.TotalCount).ShouldBe((2, 10, 11));
+        // Statuses es una lista y la igualdad del record la compara por referencia: se compara propiedad por propiedad.
         await handler.Received(1).HandleAsync(
-            new GetDoctorScheduleQuery(AppointmentStatus.Confirmed, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31), "maria",
-                DoctorScheduleSort.Descending, 2, 10),
+            Arg.Is<GetDoctorScheduleQuery>(query =>
+                query.Statuses != null
+                && query.Statuses.SequenceEqual(new[] { AppointmentStatus.Confirmed, AppointmentStatus.Completed })
+                && query.From == new DateOnly(2027, 1, 1) && query.To == new DateOnly(2027, 1, 31)
+                && query.PatientName == "maria" && query.Sort == DoctorScheduleSort.Descending
+                && query.PageNumber == 2 && query.PageSize == 10),
             cancellation.Token);
     }
 
@@ -376,7 +381,11 @@ public sealed class DoctorAppointmentsControllerTests
         var detail = new DoctorAppointmentDetailDto(
             AppointmentId, 3, "María Pérez", "8095550100", "maria@correo.com", 5, "Cardiología", ScheduleStart,
             ScheduleStart.AddHours(2), new DateOnly(2027, 1, 12), new TimeOnly(9, 0), new TimeOnly(11, 0),
-            AppointmentStatus.Pending, false, "Dolor de pecho");
+            AppointmentStatus.Pending, false, "Dolor de pecho",
+            new AllowedAppointmentActions(
+                [AppointmentAction.Cancel, AppointmentAction.Confirm, AppointmentAction.RecordMedicalHistory,
+                    AppointmentAction.ScheduleReminder],
+                RequiresExtendedCancellationReason: true, ScheduleStart.AddHours(-72), TimeSpan.FromMinutes(90.9)));
         var handler = Substitute.For<IQueryHandler<GetDoctorAppointmentDetailQuery, DoctorAppointmentDetailDto>>();
         handler.HandleAsync(new GetDoctorAppointmentDetailQuery(AppointmentId), Arg.Any<CancellationToken>())
             .Returns(Result<DoctorAppointmentDetailDto>.Success(detail));
@@ -386,10 +395,20 @@ public sealed class DoctorAppointmentsControllerTests
         var found = await new DoctorAppointmentsController().Get(AppointmentId, handler, CancellationToken.None);
         var missing = await new DoctorAppointmentsController().Get(100, handler, CancellationToken.None);
 
-        found.ShouldBeOfType<OkObjectResult>().Value.ShouldBe(new DoctorAppointmentDetailResponse(
-            AppointmentId, 3, "María Pérez", "8095550100", "maria@correo.com", 5, "Cardiología", ScheduleStart,
-            ScheduleStart.AddHours(2), new DateOnly(2027, 1, 12), new TimeOnly(9, 0), new TimeOnly(11, 0),
-            "pending", false, "Dolor de pecho"));
+        string[] actions = ["cancel", "confirm", "recordMedicalHistory", "scheduleReminder"];
+        var response = found.ShouldBeOfType<OkObjectResult>().Value.ShouldBeOfType<DoctorAppointmentDetailResponse>();
+        // AllowedActions es una lista: se compara aparte y el resto de los campos, uno por uno.
+        response.AllowedActions.ShouldBe(actions);
+        response.AppointmentId.ShouldBe(AppointmentId);
+        (response.PatientId, response.PatientName, response.PatientPhoneNumber, response.PatientEmail)
+            .ShouldBe((3, "María Pérez", "8095550100", "maria@correo.com"));
+        (response.SpecialtyId, response.SpecialtyName).ShouldBe((5, "Cardiología"));
+        (response.StartsAt, response.EndsAt).ShouldBe((ScheduleStart, ScheduleStart.AddHours(2)));
+        (response.AppointmentDate, response.StartTime, response.EndTime)
+            .ShouldBe((new DateOnly(2027, 1, 12), new TimeOnly(9, 0), new TimeOnly(11, 0)));
+        (response.Status, response.IsInProgress, response.ReasonForVisit).ShouldBe(("pending", false, "Dolor de pecho"));
+        (response.ConfirmationDeadline, response.MinutesUntilConfirmationDeadline, response.RequiresExtendedReason)
+            .ShouldBe((ScheduleStart.AddHours(-72), 90, true));
         var notFound = missing.ShouldBeOfType<ObjectResult>();
         notFound.StatusCode.ShouldBe(404);
         notFound.Value.ShouldBeOfType<ProblemDetails>().Extensions["code"].ShouldBe("Appointment.NotFound");

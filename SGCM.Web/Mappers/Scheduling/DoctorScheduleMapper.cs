@@ -9,7 +9,8 @@ namespace SGCM.Web.Mappers.Scheduling;
 public static class DoctorScheduleMapper
 {
     public static GetDoctorScheduleQuery ToQuery(this DoctorScheduleRequest request) => new(
-        request.Status, request.From, request.To, request.PatientName, request.Sort, request.PageNumber, request.PageSize);
+        request.Status?.Select(PatientAppointmentMapper.ToDomainStatus).Distinct().ToArray(),
+        request.From, request.To, request.PatientName, request.Sort, request.PageNumber, request.PageSize);
 
     public static DoctorScheduleItemResponse ToResponse(this DoctorScheduleItemDto item) => new(
         item.AppointmentId,
@@ -46,7 +47,11 @@ public static class DoctorScheduleMapper
         detail.EndTime,
         ToText(detail.Status),
         detail.IsInProgress,
-        detail.ReasonForVisit);
+        detail.ReasonForVisit,
+        detail.AllowedActions.Actions.Select(PatientAppointmentMapper.ToActionText).ToArray(),
+        detail.AllowedActions.ConfirmationDeadline,
+        detail.AllowedActions.TimeUntilConfirmationDeadline is { } remaining ? (int)Math.Floor(remaining.TotalMinutes) : null,
+        detail.AllowedActions.RequiresExtendedCancellationReason);
 
     // Igual que en la base: el estado en minúsculas.
     private static string ToText(AppointmentStatus status) => status.ToString().ToLowerInvariant();

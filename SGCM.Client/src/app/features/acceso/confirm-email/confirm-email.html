@@ -1,0 +1,39 @@
+<app-auth-shell>
+  <div signin class="auth-form">
+    @if (state() === 'confirmed') {
+      <div role="status" class="auth-form">
+        <h1 class="auth-title">Cuenta confirmada</h1>
+        <p class="muted">Tu correo quedó confirmado. Ya puedes iniciar sesión.</p>
+        <a class="btn auth-submit" routerLink="/login">Iniciar sesión</a>
+      </div>
+    } @else {
+      <h1 class="auth-title">Confirma tu cuenta</h1>
+      @if (hasToken() && state() !== 'failed') {
+        <p class="muted">Pulsa el botón para confirmar tu correo y activar tu cuenta.</p>
+        <button appLoadingButton class="btn auth-submit" type="button" [loading]="state() === 'confirming'" loadingLabel="Confirmando" (click)="confirm()">
+          Confirmar mi cuenta
+        </button>
+      }
+      @if (message(); as text) {
+        <div class="notice notice-error" role="alert">{{ text }}</div>
+      }
+      @if (showResend()) {
+        <form class="auth-form" [formGroup]="resendForm" (ngSubmit)="resend()" novalidate>
+          <p class="muted small">Escribe tu correo y te enviamos un enlace nuevo.</p>
+          <app-icon-input
+            inputId="resend-email" label="Correo electrónico" type="email" icon="i-mail"
+            autocomplete="email" placeholder="tu@correo.com"
+            [control]="resendForm.controls.email" [error]="fieldError(resendForm.controls.email)"
+          />
+          @if (resendResult(); as result) {
+            <div class="notice" [class.notice-error]="!result.ok" [attr.role]="result.ok ? 'status' : 'alert'">{{ result.text }}</div>
+          }
+          <button appLoadingButton class="btn btn-ghost auth-submit" type="submit" [loading]="resending()" loadingLabel="Reenviando">
+            Reenviar correo
+          </button>
+        </form>
+      }
+      <p class="auth-switch"><a class="auth-link" routerLink="/login">Volver a iniciar sesión</a></p>
+    }
+  </div>
+</app-auth-shell>

@@ -1,0 +1,112 @@
+<section class="panel" aria-labelledby="series-title">
+  <div class="panel-head">
+    <h2 class="h3" id="series-title">Horario semanal recurrente</h2>
+    <button class="btn btn-sm" type="button" [disabled]="editing() !== null" (click)="openNew()">
+      <svg width="16" height="16" aria-hidden="true"><use href="#i-plus" /></svg>Nuevo horario
+    </button>
+  </div>
+
+  @if (editing() !== null) {
+    <form class="pad series-form" [formGroup]="form" (submit)="submit($event)" novalidate aria-labelledby="series-form-title">
+      <h3 id="series-form-title" tabindex="-1" #formHeading>{{ isEditing() ? 'Editar horario' : 'Nuevo horario' }}</h3>
+      @if (topError(); as message) {
+        <div class="notice notice-error" role="alert">{{ message }}</div>
+      }
+      <fieldset class="days" [attr.aria-describedby]="err('daysOfWeek') ? 'sr-days-err' : null">
+        <legend>Días de la semana</legend>
+        <div class="chips">
+          @for (day of weekdays; track day.iso) {
+            <label class="chip">
+              <input type="checkbox" [checked]="isDaySelected(day.iso)" (change)="toggleDay(day.iso)">{{ dayName(day.iso) }}
+            </label>
+          }
+        </div>
+        @if (err('daysOfWeek'); as message) { <span class="error" id="sr-days-err" role="alert">{{ message }}</span> }
+      </fieldset>
+      <div class="form-grid">
+        <div class="field">
+          <label for="sr-start">Hora de inicio</label>
+          <select class="input" id="sr-start" formControlName="startHour" [class.is-invalid]="err('startHour')" [attr.aria-invalid]="err('startHour') ? 'true' : null" [attr.aria-describedby]="err('startHour') ? 'sr-start-err' : null">
+            <option value="">Elige una hora</option>
+            @for (hour of hours; track hour.value) { <option [value]="hour.value">{{ hour.label }}</option> }
+          </select>
+          @if (err('startHour'); as message) { <span class="error" id="sr-start-err" role="alert">{{ message }}</span> }
+        </div>
+        <div class="field">
+          <label for="sr-end">Hora de fin</label>
+          <select class="input" id="sr-end" formControlName="endHour" [class.is-invalid]="err('endHour')" [attr.aria-invalid]="err('endHour') ? 'true' : null" [attr.aria-describedby]="err('endHour') ? 'sr-end-err' : null">
+            <option value="">Elige una hora</option>
+            @for (hour of hours; track hour.value) { <option [value]="hour.value">{{ hour.label }}</option> }
+          </select>
+          @if (err('endHour'); as message) { <span class="error" id="sr-end-err" role="alert">{{ message }}</span> }
+        </div>
+        @if (durationNote(); as note) { <p class="hint full">{{ note }}</p> }
+        <div class="field">
+          <label for="sr-from">Desde</label>
+          <input class="input" type="date" id="sr-from" formControlName="startDate" [class.is-invalid]="err('startDate')" [attr.aria-invalid]="err('startDate') ? 'true' : null" [attr.aria-describedby]="isEditing() ? 'sr-from-hint' : err('startDate') ? 'sr-from-err' : null">
+          @if (isEditing()) {
+            <span class="hint" id="sr-from-hint">El cambio aplica desde la primera fecha que permite la regla de semanas.</span>
+          } @else if (err('startDate'); as message) {
+            <span class="error" id="sr-from-err" role="alert">{{ message }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="sr-to">Hasta (opcional)</label>
+          <input class="input" type="date" id="sr-to" formControlName="endDate" [class.is-invalid]="err('endDate')" [attr.aria-invalid]="err('endDate') ? 'true' : null" [attr.aria-describedby]="err('endDate') ? 'sr-to-err' : 'sr-to-hint'">
+          <span class="hint" id="sr-to-hint">Déjalo vacío si el horario no termina.</span>
+          @if (err('endDate'); as message) { <span class="error" id="sr-to-err" role="alert">{{ message }}</span> }
+        </div>
+        @if (isEditing()) {
+          <div class="field full">
+            <label for="sr-reason">Motivo (si hay citas fuera del horario nuevo)</label>
+            <textarea class="input" id="sr-reason" formControlName="reason" [attr.maxlength]="reasonMax" [class.is-invalid]="err('reason')" [attr.aria-invalid]="err('reason') ? 'true' : null" [attr.aria-describedby]="err('reason') ? 'sr-reason-err' : 'sr-reason-hint'"></textarea>
+            <span class="hint" id="sr-reason-hint">Si el cambio deja citas fuera, se cancelan con este motivo y avisamos a cada paciente.</span>
+            @if (err('reason'); as message) { <span class="error" id="sr-reason-err" role="alert">{{ message }}</span> }
+          </div>
+        }
+      </div>
+      <div class="row">
+        <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Guardando">{{ isEditing() ? 'Guardar cambios' : 'Crear horario' }}</button>
+        <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="cancel()">Cancelar</button>
+      </div>
+    </form>
+  }
+
+  @if (problem(); as issue) {
+    <div class="state" role="alert">
+      <p>{{ issue.message }}</p>
+      @if (issue.retry) { <button class="btn btn-sm" type="button" (click)="resource.reload()">Reintentar</button> }
+    </div>
+  } @else {
+    <div class="table-wrap table-cards">
+      <table>
+        <thead><tr><th>Días</th><th>Desde</th><th>Hasta</th><th>Vigencia</th><th>Estado</th><th><span class="sr">Acciones</span></th></tr></thead>
+        @if (initialLoading() || !list()) {
+          <tbody appSkeletonTable [columns]="6" [rows]="3"></tbody>
+        } @else {
+          <tbody>
+            @for (item of list(); track item.id) {
+              <tr>
+                <td data-label="Días">{{ formatDays(item.daysOfWeek) }}</td>
+                <td class="num" data-label="Desde">{{ formatHour(item.startTime) }}</td>
+                <td class="num" data-label="Hasta">{{ formatHour(item.endTime) }}</td>
+                <td data-label="Vigencia">{{ formatValidity(item) }}</td>
+                <td data-label="Estado"><span class="badge" [class]="item.isActive ? 'st-confirmada' : 'st-completada'">{{ item.isActive ? 'Activo' : 'Inactivo' }}</span></td>
+                <td class="actions">
+                  @if (item.isActive) {
+                    <button class="btn btn-ghost btn-sm" type="button" [disabled]="editing() !== null" (click)="openEdit(item)">Editar<span class="sr"> el horario de {{ formatDays(item.daysOfWeek) }}</span></button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+    @if (list(); as items) {
+      @if (items.length === 0) {
+        <div class="state"><p>Todavía no tienes horarios semanales. Crea uno para generar tus bloques de disponibilidad.</p></div>
+      }
+    }
+  }
+</section>

@@ -1,0 +1,33 @@
+<footer class="site-footer">
+  <div class="sf-inner">
+    <div class="sf-brand">
+      <app-brand [subtitle]="false" [inverted]="true" />
+      <p>Tu salud, a la hora que la necesitas.</p>
+      <a class="sf-gh" [href]="repositoryUrl" target="_blank" rel="noopener">
+        <svg aria-hidden="true"><use href="#i-github" /></svg>Código fuente en GitHub
+      </a>
+    </div>
+    <nav class="sf-col" aria-label="Pacientes">
+      <h3>Pacientes</h3>
+      <a routerLink="/">Buscar médicos</a>
+      <a routerLink="/registro">Crear cuenta</a>
+      <a routerLink="/login">Iniciar sesión</a>
+    </nav>
+    <nav class="sf-col" aria-label="Médicos">
+      <h3>Médicos</h3>
+      <a routerLink="/login">Acceso para médicos</a>
+      <a routerLink="/recuperar-clave">Recuperar contraseña</a>
+    </nav>
+    <nav class="sf-col" aria-label="Ayuda">
+      <h3>Ayuda</h3>
+      <a [href]="repositoryUrl" target="_blank" rel="noopener">Repositorio</a>
+      <a routerLink="/reportar-problema">Reportar un problema</a>
+    </nav>
+    <nav class="sf-col" aria-label="Legal">
+      <h3>Legal</h3>
+      <a routerLink="/terminos">Términos y condiciones</a>
+      <a routerLink="/privacidad">Política de privacidad</a>
+    </nav>
+  </div>
+  <div class="sf-bottom"><span>&copy; {{ year }} SGCM. Todos los derechos reservados.</span></div>
+</footer>

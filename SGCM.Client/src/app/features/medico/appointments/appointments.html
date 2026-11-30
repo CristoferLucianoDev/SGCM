@@ -1,0 +1,85 @@
+<div class="page-head"><div><h1>Citas</h1></div></div>
+
+<form class="panel filter-bar" style="--cols: 5" (submit)="$event.preventDefault()" role="search" aria-label="Filtrar citas">
+  <div class="field">
+    <label for="m-estado">Estado</label>
+    <select class="input" id="m-estado" (change)="filters.select('estado', $event)">
+      @for (option of statusOptions; track option.label) {
+        <option [value]="option.value ?? ''" [selected]="option.value === statusFilter()">{{ option.label }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="m-desde">Desde</label>
+    <input class="input" type="date" id="m-desde" [value]="query().from ?? ''" [class.is-invalid]="filters.errorFor('from')" [attr.aria-invalid]="filters.errorFor('from') ? 'true' : null" [attr.aria-describedby]="filters.errorFor('from') ? 'm-desde-err' : null" (change)="filters.onDate('from', $event)">
+    @if (filters.errorFor('from'); as message) { <span class="error" id="m-desde-err" role="alert">{{ message }}</span> }
+  </div>
+  <div class="field">
+    <label for="m-hasta">Hasta</label>
+    <input class="input" type="date" id="m-hasta" [value]="query().to ?? ''" [class.is-invalid]="filters.errorFor('to')" [attr.aria-invalid]="filters.errorFor('to') ? 'true' : null" [attr.aria-describedby]="filters.errorFor('to') ? 'm-hasta-err' : null" (change)="filters.onDate('to', $event)">
+    @if (filters.errorFor('to'); as message) { <span class="error" id="m-hasta-err" role="alert">{{ message }}</span> }
+  </div>
+  <div class="field"><label for="m-pac">Paciente</label><input class="input" type="search" id="m-pac" placeholder="Nombre del paciente" autocomplete="off" [value]="query().patientName" (input)="filters.onSearchInput($event)"></div>
+  <div class="field">
+    <label for="m-orden">Orden</label>
+    <select class="input" id="m-orden" (change)="filters.select('orden', $event)">
+      @for (option of orderOptions; track option.value) {
+        <option [value]="option.value === 'descending' ? 'descending' : ''" [selected]="option.value === query().sort">{{ option.label }}</option>
+      }
+    </select>
+  </div>
+  <app-clear-filters [filters]="filters" />
+</form>
+
+<div class="panel">
+  @if (problem(); as issue) {
+    <div class="state" role="alert">
+      <p>{{ issue.message }}</p>
+      @if (issue.retry) {
+        <button class="btn btn-sm" type="button" (click)="results.reload()">Reintentar</button>
+      } @else if (filters.active()) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="filters.clear()">Limpiar filtros</button>
+      }
+    </div>
+  } @else {
+    <div class="table-wrap table-cards">
+      <table>
+        <thead>
+          <tr><th>Fecha</th><th>Hora</th><th>Paciente</th><th>Especialidad</th><th>Estado</th><th><span class="sr">Acciones</span></th></tr>
+        </thead>
+        @if (initialLoading() || !data()) {
+          <tbody appSkeletonTable [columns]="6" [rows]="5"></tbody>
+        } @else {
+          <tbody>
+            @for (row of data()!.items; track row.appointmentId) {
+              <tr>
+                <td class="num" data-label="Fecha">{{ formatDate(row.startsAt) }}</td>
+                <td class="num" data-label="Hora">{{ formatTimes(row.startsAt, row.endsAt) }}@if (isLive(row)) { <span class="live-tag">En consulta</span> }</td>
+                <td data-label="Paciente">{{ row.patientName }}</td>
+                <td data-label="Especialidad">{{ row.specialtyName }}</td>
+                <td data-label="Estado"><app-status-badge [status]="toUiStatus(row.status)" /></td>
+                <td class="actions"><button class="btn btn-ghost btn-sm" type="button" (click)="open(row.appointmentId)">Ver detalle<span class="sr"> de la cita de {{ row.patientName }} del {{ formatDate(row.startsAt) }}</span></button></td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+    @if (data(); as list) {
+      @if (list.totalCount === 0) {
+        <div class="state">
+          @if (filters.active()) {
+            <p>No encontramos citas con esos filtros.</p>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="filters.clear()">Limpiar filtros</button>
+          } @else {
+            <p>Todavía no tienes citas pendientes ni confirmadas.</p>
+          }
+        </div>
+      } @else if (list.totalCount > pageSize) {
+        <app-pagination [total]="list.totalCount" [pageSize]="pageSize" unit="citas" [page]="query().pageNumber" (pageChange)="goToPage($event)" />
+      }
+    }
+  }
+</div>
+
+<app-doctor-appointment-panel [appointmentId]="openId()" (closed)="closePanel()" (changed)="results.reload()" />

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SGCM.Data.Application.Abstractions.Messaging;
 using SGCM.Data.Application.Scheduling.Commands.CreateAvailabilitySeries;
 using SGCM.Data.Application.Scheduling.Commands.UpdateAvailabilitySeries;
+using SGCM.Data.Application.Scheduling.Queries.ListAvailabilitySeries;
 using SGCM.Data.Domain.Identity.Users;
 using SGCM.Web.Api.Infrastructure;
 using SGCM.Web.Contracts.Scheduling;
@@ -13,6 +14,27 @@ namespace SGCM.Web.Api.Controllers.Scheduling;
 [Route("api/doctors/me/availability-series")]
 public sealed class AvailabilitySeriesController : ApiControllerBase
 {
+    /// <summary>Lista las series del médico autenticado, activas e inactivas.</summary>
+    /// <remarks>
+    /// El médico sale de la sesión. Van ordenadas por fecha de inicio y luego por id, con los días en ISO 8601
+    /// (1 = lunes ... 7 = domingo). La respuesta no se guarda en ninguna caché. Un médico sin perfil activo responde 404.
+    /// </remarks>
+    [HttpGet]
+    [Authorize(Roles = nameof(UserRole.Doctor))]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(AvailabilitySeriesListResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> List(
+        [FromServices] IQueryHandler<ListAvailabilitySeriesQuery, IReadOnlyList<AvailabilitySeriesDto>> handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new ListAvailabilitySeriesQuery(), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value.ToResponse()) : ErrorResult(result.Error);
+    }
+
     /// <summary>Crea el horario semanal del médico autenticado.</summary>
     /// <remarks>
     /// El médico sale de la sesión. Se rechaza si la fecha desde es pasada, si una hora no está en punto,

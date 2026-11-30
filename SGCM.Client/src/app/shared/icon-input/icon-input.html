@@ -1,0 +1,21 @@
+<div class="field">
+  <label [for]="inputId()">{{ label() }}</label>
+  <div class="input-icon" [class.is-invalid]="error()">
+    <svg aria-hidden="true"><use [attr.href]="'#' + icon()" /></svg>
+    <input
+      [id]="inputId()"
+      type="email"
+      [formControl]="control()"
+      [attr.autocomplete]="autocomplete()"
+      [attr.placeholder]="placeholder() || null"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="error() ? 'true' : null"
+    />
+  </div>
+  @if (hint(); as text) {
+    <span class="hint" [id]="inputId() + '-hint'">{{ text }}</span>
+  }
+  @if (error(); as message) {
+    <span class="error" [id]="inputId() + '-error'" role="alert">{{ message }}</span>
+  }
+</div>

@@ -1,0 +1,10 @@
+/* Skeleton de carga. Basado en Uiverse.io (Deri-Kurniawan), licencia MIT, convertido de Tailwind a CSS. */
+:host(app-skeleton-rows) { display: block; }
+.skel { display: block; height: 1.1rem; border-radius: 999px; background: var(--skel); animation: skel-pulse 2s cubic-bezier(.4, 0, .6, 1) infinite; }
+.skel-circle { width: 3rem; height: 3rem; flex: none; }
+.skel-row { display: flex; gap: .75rem; align-items: center; padding: 1rem 1.25rem; }
+.skel-row + .skel-row { border-top: 1px solid var(--line-soft); }
+.skel-lines { display: flex; flex-direction: column; gap: .5rem; flex: 1; }
+.skel-cell { height: .95rem; }
+@keyframes skel-pulse { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }

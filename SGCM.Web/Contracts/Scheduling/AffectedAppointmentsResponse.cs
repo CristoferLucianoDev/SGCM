@@ -6,9 +6,11 @@ namespace SGCM.Web.Contracts.Scheduling;
 /// <param name="IsShortNotice">Si alguna cita empieza pronto: la web muestra la advertencia y exige el motivo extendido.</param>
 /// <param name="ShortNoticeThresholdHours">Horas del umbral de cancelación tardía.</param>
 /// <param name="MinimumShortNoticeWords">Palabras mínimas del motivo extendido.</param>
+/// <param name="Appointments">Las citas que se cancelarían, ordenadas por inicio; <paramref name="Count"/> es su cantidad.</param>
 public sealed record AffectedAppointmentsResponse(
     int Count,
     bool IsReasonRequired,
     bool IsShortNotice,
     int ShortNoticeThresholdHours,
-    int MinimumShortNoticeWords);
+    int MinimumShortNoticeWords,
+    IReadOnlyList<AffectedAppointmentResponse> Appointments);

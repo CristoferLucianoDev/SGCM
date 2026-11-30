@@ -1,0 +1,43 @@
+.stepper { list-style: none; margin: 0 0 1.5rem; padding: 0; display: flex; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.stepper li:first-child button { border-radius: var(--r-md) 0 0 var(--r-md); }
+.stepper li:last-child button { border-radius: 0 var(--r-md) var(--r-md) 0; }
+.stepper li { flex: 1; }
+.stepper button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: .7rem; padding: .85rem 1rem; background: none; border: 0; cursor: pointer; text-align: left; color: var(--ink-soft); font-weight: 700; }
+.stepper li + li button { border-left: 1px solid var(--line); }
+.num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line); font-family: var(--display); flex: none; }
+.stepper [aria-current="step"] { color: var(--ink); background: var(--pine-wash); }
+.stepper [aria-current="step"] .num { border-color: var(--pine); background: var(--pine); color: #fff; }
+.stepper .done .num { border-color: var(--pine); color: var(--pine); }
+.book-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.filters { padding: 1.25rem; display: grid; gap: 1rem; }
+/* Tarjetas de selección. Basado en Uiverse.io (jubayer-10), licencia MIT, convertido de Tailwind. */
+.choice-list { padding: .5rem; display: grid; gap: .4rem; }
+.choice { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 1rem; align-items: center; padding: 1rem 1.1rem; border-radius: 10px; cursor: pointer; user-select: none; transition: background-color .2s, box-shadow .2s; }
+.choice:hover { background: #F1F4F3; }
+.choice:has(input:checked) { background: var(--pine-wash); box-shadow: 0 0 0 1px #9FCFC2; }
+.choice:has(input:checked) h2 { color: var(--pine-dark); }
+.choice:has(input:checked) .avatar { background: #fff; }
+.choice:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--pine); }
+.choice input { accent-color: var(--pine); width: 20px; height: 20px; margin: 0; }
+.choice .bio { margin-top: .4rem; font-size: .9rem; color: var(--ink-soft); max-width: 62ch; }
+.any-doc { display: flex; gap: .9rem; align-items: flex-start; }
+.avatar.any { background: var(--line-soft); color: var(--ink-soft); }
+.topline { border-top: 1px solid var(--line); }
+.confirm-form { display: grid; gap: 1rem; }
+.confirm-form h2 { font-size: 1.3rem; }
+.recap { display: grid; gap: 1rem; }
+.recap dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .55rem 1rem; }
+.recap dt { color: var(--ink-soft); }
+.recap dd { margin: 0; font-weight: 700; }
+@media (max-width: 900px) {
+  .book-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .stepper .label { display: none; }
+  .choice { grid-template-columns: minmax(0, 1fr) auto; }
+  .choice .fee { grid-column: 1; grid-row: 2; text-align: left; }
+  .choice input { grid-column: 2; grid-row: 1; }
+}
+.slots-head { padding: .9rem 1rem; border-bottom: 1px solid var(--line); }
+.pad { padding: 1rem; }
+.booking-note { margin: 0 0 1rem; }

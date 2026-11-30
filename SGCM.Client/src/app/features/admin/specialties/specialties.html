@@ -1,0 +1,76 @@
+<div class="page-head"><div><h1>Especialidades</h1></div></div>
+
+<div class="two-col">
+  <div class="panel">
+    <div class="panel-head">
+      <input class="input" type="search" placeholder="Buscar especialidad" style="max-width: 320px" aria-label="Buscar especialidad" autocomplete="off" [value]="search()" (input)="onSearch($event)">
+      @if (search() !== '') {
+        <button class="link-btn" type="button" (click)="clearFilters()">Limpiar filtros</button>
+      }
+    </div>
+
+    @if (initialLoading()) {
+      <app-skeleton-rows [count]="4" [avatar]="false" />
+    } @else if (errorMessage(); as message) {
+      <div class="state" role="alert">
+        <p>{{ message }}</p>
+        <button class="btn btn-sm" type="button" (click)="results.reload()">Reintentar</button>
+      </div>
+    } @else if (data(); as list) {
+      @if (list.totalCount === 0) {
+        <div class="state">
+          @if (search() !== '') {
+            <p>No encontramos especialidades que coincidan con "{{ search() }}".</p>
+          } @else {
+            <p>Todavía no hay especialidades. Crea la primera con el formulario.</p>
+          }
+        </div>
+      } @else {
+        <ul class="catalog">
+          @for (item of list.items; track item.id) {
+            <li>
+              <div>
+                <strong>{{ item.name }}</strong>
+                <span [class]="item.isActive ? 'badge st-confirmada' : 'badge st-completada'">{{ item.isActive ? 'Activa' : 'Inactiva' }}</span>
+                <div class="small muted">{{ item.description }}</div>
+              </div>
+              <div class="row">
+                <button class="btn btn-ghost btn-sm" type="button" (click)="edit(item)">Editar<span class="sr"> {{ item.name }}</span></button>
+                <label class="switch">
+                  <input type="checkbox" [checked]="item.isActive" [attr.aria-label]="item.name + ' activa'" (click)="$event.preventDefault(); toggle(item)">
+                  <span></span>
+                </label>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (list.totalCount > pageSize) {
+          <div class="pad">
+            <app-pagination [total]="list.totalCount" [pageSize]="pageSize" unit="especialidades" [page]="page()" (pageChange)="page.set($event)" />
+          </div>
+        }
+      }
+    }
+  </div>
+
+  <form class="panel pad" style="display: grid; gap: 1rem" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h2 class="h3">{{ editing() ? 'Editar especialidad' : 'Nueva especialidad' }}</h2>
+    @if (topError(); as message) {
+      <div class="notice notice-error" role="alert">{{ message }}</div>
+    }
+    <div class="field">
+      <label for="e-n">Nombre</label>
+      <input class="input" id="e-n" formControlName="name" [attr.maxlength]="nameMax" [class.is-invalid]="err('name')" [attr.aria-invalid]="err('name') ? 'true' : null" [attr.aria-describedby]="err('name') ? 'e-n-err' : null">
+      @if (err('name'); as message) { <span class="error" id="e-n-err" role="alert">{{ message }}</span> }
+    </div>
+    <div class="field">
+      <label for="e-d">Descripción</label>
+      <textarea class="input" id="e-d" formControlName="description" [attr.maxlength]="descriptionMax" [class.is-invalid]="err('description')" [attr.aria-invalid]="err('description') ? 'true' : null" [attr.aria-describedby]="err('description') ? 'e-d-err' : null"></textarea>
+      @if (err('description'); as message) { <span class="error" id="e-d-err" role="alert">{{ message }}</span> }
+    </div>
+    <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Guardando">{{ editing() ? 'Guardar cambios' : 'Crear especialidad' }}</button>
+    @if (editing()) {
+      <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="cancelEdit()">Cancelar edición</button>
+    }
+  </form>
+</div>
