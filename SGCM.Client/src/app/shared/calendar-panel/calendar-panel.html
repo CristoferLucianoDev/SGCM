@@ -1,0 +1,59 @@
+<div class="panel cal-wrap">
+  <div class="cal-toolbar">
+    <div class="row">
+      <button type="button" class="icon-btn" [attr.aria-label]="previousLabel()" (click)="navigate.emit(-1)"><svg aria-hidden="true"><use href="#i-left" /></svg></button>
+      <button type="button" class="icon-btn" [attr.aria-label]="nextLabel()" (click)="navigate.emit(1)"><svg aria-hidden="true"><use href="#i-right" /></svg></button>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="navigate.emit(0)">Hoy</button>
+      <span class="range" aria-live="polite">{{ rangeLabel() }}</span>
+    </div>
+    @if (!compact()) {
+      <app-segmented label="Vista" [options]="modeOptions" [(value)]="mode" />
+    }
+  </div>
+
+  <div class="cal-scroll">
+    <div
+      class="cal" [class.day-mode]="effectiveMode() === 'day'" [class.is-skel]="loading()" [attr.aria-busy]="loading()"
+      [style.--days]="visibleDays().length" [style.--first]="firstHour()" [style.--hours]="hours()"
+    >
+      <div class="cal-head"></div>
+      @for (item of visibleDays(); track item.day.key) {
+        <div class="cal-head" [class.is-today]="item.day.today">
+          <div class="dow">{{ item.day.dow }}</div>
+          <div class="dom">{{ item.day.dom }}</div>
+        </div>
+      }
+      <div class="cal-times">
+        @for (hour of hourLabels(); track hour.index) {
+          <span [style.top]="'calc(' + hour.index + ' * var(--row))'">{{ hour.text }}</span>
+        }
+      </div>
+      @for (item of visibleDays(); track item.day.key) {
+        <div class="cal-day" [class.is-today]="item.day.today">
+          @for (event of eventsOf(item.index); track event.id) {
+            <button
+              type="button"
+              class="ev {{ statusClass(event) }}"
+              [class.is-live]="isLive(event)"
+              [style.--s]="event.start"
+              [style.--d]="event.duration"
+              [attr.aria-label]="eventLabel(event)"
+              (click)="eventSelected.emit(event.id)"
+            >
+              @if (isLive(event)) {
+                <span class="live">En consulta</span>
+              }
+              <strong>{{ event.title }}</strong>
+              <span>{{ event.specialty }}</span>
+              <span class="t">{{ timeRange(event) }}</span>
+            </button>
+          }
+          @if (item.day.today && nowHour() !== null) {
+            <div class="now" [style.--s]="nowHour()" [attr.title]="nowLabel()"></div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+  <app-legend [statuses]="legendStatuses()" />
+</div>

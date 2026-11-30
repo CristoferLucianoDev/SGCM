@@ -1,0 +1,15 @@
+.template-form { display: grid; gap: 1rem; }
+.template-text { min-width: 0; display: grid; gap: .15rem; justify-items: start; }
+.template-text strong { white-space: normal; overflow-wrap: anywhere; }
+.placeholders { margin: .75rem 0 0; display: grid; grid-template-columns: max-content auto; gap: .6rem 1.5rem; align-items: center; }
+.placeholders dt, .placeholders dd { margin: 0; }
+.placeholders dd { white-space: nowrap; }
+.marker { font: inherit; font-weight: 700; font-family: ui-monospace, Consolas, monospace; background: var(--pine-wash); color: var(--pine-dark); border: 1px solid transparent; border-radius: var(--r-sm); padding: .25rem .6rem; min-height: 34px; cursor: pointer; }
+.marker:hover { border-color: var(--pine); }
+/* En celular cada marcador va arriba y su descripción debajo. */
+@media (max-width: 600px) {
+  .placeholders { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+  .placeholders dd { white-space: normal; margin-bottom: .6rem; }
+  .placeholders dt { justify-self: start; }
+}
+.markers-panel { margin-bottom: 1.5rem; }

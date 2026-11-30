@@ -1,0 +1,176 @@
+/* Estilos globales del SGCM: paleta, tipografía, base y los elementos primitivos que usan todas las
+   pantallas (botones, campos, paneles, insignias, tablas). Todo sale del prototipo aprobado. */
+:root {
+  --paper: #F4F7F6; --surface: #FFFFFF; --ink: #14231F; --ink-soft: #4A5A56;
+  --line: #D6E0DD; --line-soft: #E7EEEC;
+  --pine: #0E6B5C; --pine-dark: #0A4F44; --pine-wash: #E3F1EC; --focus: #2F6FD6;
+
+  /* Estados de la cita (AppointmentStatus) */
+  --st-pend-bg: #FBF1DC; --st-pend-bd: #D89A1E; --st-pend-tx: #6E4A07;
+  --st-conf-bg: #DDF0EA; --st-conf-bd: #0E6B5C; --st-conf-tx: #0A4A40;
+  --st-comp-bg: #ECEFEE; --st-comp-bd: #8A9A95; --st-comp-tx: #3F4D49;
+  --st-canc-bg: #F8E3E0; --st-canc-bd: #B5473A; --st-canc-tx: #7E2C22;
+  --st-rech-bg: #EFE5F0; --st-rech-bd: #7A4E7E; --st-rech-tx: #553357;
+  --live: #2F6FD6;
+  --skel: #DCE3E1;
+
+  --display: "Bricolage Grotesque", Georgia, serif;
+  --body: "Public Sans", system-ui, sans-serif;
+  --row: 52px; --r-sm: 6px; --r-md: 10px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; font-weight: 600; letter-spacing: -.01em; }
+h1 { font-size: clamp(2rem, 4.4vw, 3.25rem); font-weight: 700; letter-spacing: -.02em; }
+h2 { font-size: 1.6rem; }
+h3, .h3 { font-size: 1.15rem; }
+p { margin: 0; }
+a { color: var(--pine); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+.muted { color: var(--ink-soft); }
+.small { font-size: .875rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Botones */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 42px; padding: .55rem 1.1rem; border-radius: var(--r-sm); border: 1px solid transparent; font-weight: 700; cursor: pointer; text-decoration: none; background: var(--pine); color: #fff; }
+.btn:hover { background: var(--pine-dark); }
+.btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn-ghost:hover { background: var(--line-soft); }
+.btn-danger { background: transparent; color: var(--st-canc-tx); border-color: #E2B8B1; }
+.btn-danger:hover { background: var(--st-canc-bg); }
+.btn-sm { min-height: 34px; padding: .3rem .75rem; font-size: .875rem; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(14, 107, 92, .28); }
+.btn-danger:focus-visible { box-shadow: 0 0 0 4px rgba(181, 71, 58, .25); }
+.btn.pill { border-radius: 999px; min-width: 120px; }
+.icon-btn { width: 34px; height: 34px; display: inline-grid; place-items: center; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-sm); cursor: pointer; flex: none; }
+.icon-btn svg { width: 16px; height: 16px; }
+.icon-btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* Campos */
+.field { display: flex; flex-direction: column; gap: .3rem; }
+.field label, .field .lbl { font-weight: 700; font-size: .9rem; }
+.field .hint { font-size: .8rem; color: var(--ink-soft); }
+.field .error { font-size: .8rem; color: var(--st-canc-tx); }
+.input { width: 100%; min-height: 42px; padding: .5rem .75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.input[disabled] { background: #F1F4F3; color: var(--ink-soft); }
+.input.is-invalid { border-color: var(--st-canc-bd); }
+/* Selectores: mismo aspecto en toda la app, con flecha propia. Sin la apariencia nativa, el navegador no dibuja su
+   borde azul junto a la flecha y el foco se ve solo como el anillo general de :focus-visible. */
+select.input { appearance: none; -webkit-appearance: none; padding-right: 2.4rem; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%234A5A56' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .85rem center; background-size: 12px 8px; }
+select.input[disabled] { cursor: not-allowed; }
+select.input:focus, input.input:focus { border-color: var(--line); }
+select.input:focus-visible, input.input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--r-sm); }
+select.input.is-invalid:focus, input.input.is-invalid:focus { border-color: var(--st-canc-bd); }
+textarea.input { min-height: 110px; resize: vertical; }
+/* Áreas de texto. Basado en Uiverse.io (catraco), licencia MIT, convertido de Tailwind. */
+textarea.input { background: #F3F6F5; border: 1px solid #E3E8E6; border-radius: 8px; padding: .65rem .8rem; color: var(--ink); line-height: 1.5; transition: border-color .3s, background-color .3s; }
+textarea.input::placeholder { color: var(--ink-soft); opacity: .6; }
+textarea.input:focus { outline: none; border-color: var(--pine-dark); background: #fff; }
+textarea.input:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(14, 107, 92, .15); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-grid .full { grid-column: 1 / -1; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chip { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 999px; padding: .25rem .7rem; min-height: 34px; font-size: .875rem; background: var(--surface); cursor: pointer; }
+.chip input { margin: 0; accent-color: var(--pine); }
+.chip:has(input:checked) { border-color: var(--pine); background: var(--pine-wash); color: var(--pine-dark); font-weight: 700; }
+
+/* Datos de un médico en listados: especialidades, lugar y tarifa. */
+.doc-meta { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--ink-soft); margin-top: .15rem; }
+.fee { text-align: right; font-family: var(--display); font-weight: 600; font-size: 1.1rem; white-space: nowrap; }
+.fee span { display: block; font-family: var(--body); font-size: .78rem; font-weight: 400; color: var(--ink-soft); }
+
+/* Superficies y avisos */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.1rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.pad { padding: 1.25rem; }
+.notice { padding: 1rem 1.1rem; border-radius: var(--r-sm); background: var(--pine-wash); color: var(--pine-dark); font-size: .92rem; }
+.notice-warn { background: var(--st-pend-bg); color: var(--st-pend-tx); }
+.notice-error { background: var(--st-canc-bg); color: var(--st-canc-tx); }
+.badge { display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 700; white-space: nowrap; border: 1px solid currentColor; }
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.st-pendiente { color: var(--st-pend-tx); background: var(--st-pend-bg); }
+.st-confirmada { color: var(--st-conf-tx); background: var(--st-conf-bg); }
+.st-completada { color: var(--st-comp-tx); background: var(--st-comp-bg); }
+.st-cancelada { color: var(--st-canc-tx); background: var(--st-canc-bg); }
+.st-rechazada { color: var(--st-rech-tx); background: var(--st-rech-bg); }
+.avatar { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 700; color: var(--pine-dark); background: var(--pine-wash); flex: none; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.5rem; align-items: start; }
+.stack { display: grid; gap: 1.5rem; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.page-head h1 { font-size: 2rem; }
+.page-head p { margin-top: .3rem; }
+.summary { padding: 1.25rem; display: grid; gap: 1.1rem; }
+.summary dl, .dl { margin: 0; display: grid; gap: .7rem; }
+.summary dt { font-size: .8rem; color: var(--ink-soft); }
+.summary dd { margin: 0; font-weight: 700; }
+.filter-bar { padding: 1rem; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: .8rem; align-items: end; margin-bottom: 1rem; }
+.catalog { list-style: none; margin: 0; padding: .25rem 0; }
+.catalog li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .7rem 1.1rem; }
+.catalog li + li { border-top: 1px solid var(--line-soft); }
+.switch { position: relative; width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
+.switch input { opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; position: absolute; z-index: 1; }
+.switch span { position: relative; width: 40px; height: 22px; background: #C9D3D0; border-radius: 999px; transition: background .15s; }
+.switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch input:checked + span { background: var(--pine); }
+.switch input:checked + span::after { transform: translateX(18px); }
+.switch input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Tablas: en celular conservan sus columnas y se desplazan dentro de su contenedor. */
+/* Posicionada: el texto .sr de las acciones se ubica dentro de ella y no estira el ancho de la página. */
+.table-wrap { overflow-x: auto; position: relative; }
+table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+th { text-align: left; font-size: .82rem; color: var(--ink-soft); font-weight: 700; padding: .75rem 1rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: .8rem 1rem; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+tbody tr:hover { background: #FAFCFB; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td strong { white-space: nowrap; }
+.pager { display: flex; justify-content: space-between; align-items: center; padding: .8rem 1rem; font-size: .875rem; color: var(--ink-soft); gap: 1rem; flex-wrap: wrap; }
+
+@media (max-width: 1100px) {
+  .two-col { grid-template-columns: minmax(0, 1fr); }
+  .filter-bar { --cols: 3 !important; }
+}
+@media (max-width: 600px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .filter-bar { --cols: 1 !important; }
+  .btn-block-mobile { width: 100%; }
+}
+
+/* En celular las tablas con data-label pasan a tarjetas apiladas: cada celda muestra su encabezado. */
+@media (max-width: 600px) {
+  .table-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table-cards table, .table-cards tbody, .table-cards tr, .table-cards td { display: block; width: 100%; }
+  .table-cards tr { padding: .75rem 1rem; border-bottom: 1px solid var(--line-soft); }
+  .table-cards td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .35rem 0; border: 0; text-align: right; white-space: normal; }
+  .table-cards td::before { content: attr(data-label); font-weight: 700; color: var(--ink-soft); font-size: .82rem; text-align: left; flex: none; }
+  .table-cards td:not([data-label])::before, .table-cards td[data-label=""]::before { content: none; }
+  .table-cards td.actions { justify-content: flex-end; flex-wrap: wrap; }
+}
+
+/* Formularios de acceso (compartidos por inicio de sesión, registro, recuperación y confirmación).
+   Basado en Uiverse.io (JohnnyCSilva), licencia MIT, adaptado a la paleta del SGCM. */
+.auth-form { display: flex; flex-direction: column; gap: .9rem; }
+.auth-title { font-size: 1.7rem; font-weight: 700; margin-bottom: .4rem; }
+.auth-row { display: flex; justify-content: flex-end; margin-top: -.3rem; }
+.auth-link { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; font-weight: 600; color: var(--pine); text-decoration: none; }
+.auth-link:hover { text-decoration: underline; }
+.btn.auth-submit { height: 50px; border-radius: 10px; font-size: 1rem; margin-top: .5rem; }
+.auth-switch { text-align: center; font-size: .9rem; color: var(--ink-soft); margin-top: .2rem; }
+.only-mobile { display: none; }
+@media (max-width: 860px) { .only-mobile { display: block; } }
+
+/* Objetivos táctiles de al menos 44 px en pantallas pequeñas y con puntero táctil. */
+@media (max-width: 900px), (pointer: coarse) {
+  .btn, .btn-sm, .icon-btn, .input, .chip { min-height: 44px; }
+  .icon-btn { width: 44px; }
+}
+.link-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--pine); text-decoration: underline; cursor: pointer; }
+.state { display: grid; justify-items: start; gap: .75rem; padding: 1.25rem 0; border-top: 1px solid var(--line-soft); color: var(--ink-soft); }
+.catalog .badge { margin-left: .5rem; }
+.panel > .state { padding-inline: 1.1rem; }

@@ -1,0 +1,76 @@
+<app-auth-shell [registerMode]="isRegister()">
+  <form signin class="auth-form" [formGroup]="loginForm" (ngSubmit)="submitLogin()" novalidate>
+    <h1 class="auth-title">Iniciar sesión</h1>
+    @if (loginError(); as message) {
+      <div class="notice notice-error" role="alert">{{ message }}</div>
+    }
+    <app-icon-input
+      inputId="login-email" label="Correo electrónico" type="email" icon="i-mail"
+      autocomplete="email" placeholder="tu@correo.com"
+      [control]="loginForm.controls.email" [error]="fieldError(loginForm.controls.email)"
+    />
+    <app-password-field
+      inputId="login-password" label="Contraseña" variant="auth"
+      autocomplete="current-password"
+      [control]="loginForm.controls.password" [error]="fieldError(loginForm.controls.password)"
+    />
+    <div class="auth-row"><a class="auth-link" routerLink="/recuperar-clave">¿Olvidaste tu contraseña?</a></div>
+    <button appLoadingButton class="btn auth-submit" type="submit" [loading]="loggingIn()" loadingLabel="Iniciando sesión">
+      Iniciar sesión
+    </button>
+    <p class="auth-switch only-mobile">¿No tienes cuenta? <a class="auth-link" routerLink="/registro">Crear cuenta</a></p>
+  </form>
+
+  <div signup>
+    @if (step() === 'form') {
+      <form class="auth-form" [formGroup]="registerForm" (ngSubmit)="submitRegister()" novalidate>
+        <h1 class="auth-title">Crear cuenta</h1>
+        @if (registerError(); as message) {
+          <div class="notice notice-error" role="alert">{{ message }}</div>
+        }
+        <app-icon-input
+          inputId="register-email" label="Correo electrónico" type="email" icon="i-mail"
+          autocomplete="email" placeholder="tu@correo.com"
+          [control]="registerForm.controls.email" [error]="fieldError(registerForm.controls.email)"
+        />
+        <app-password-field
+          inputId="register-password" label="Contraseña" variant="auth"
+          autocomplete="new-password" [hint]="passwordHint"
+          [control]="registerForm.controls.password" [error]="fieldError(registerForm.controls.password)"
+        />
+        <app-password-field
+          inputId="register-confirm" label="Confirmar contraseña" variant="auth"
+          autocomplete="new-password"
+          [control]="registerForm.controls.confirm" [error]="confirmError(registerForm, 'confirm')"
+        />
+        <p class="small muted">
+          Al crear tu cuenta aceptas los <a routerLink="/terminos">Términos y condiciones</a> y la
+          <a routerLink="/privacidad">Política de privacidad</a>.
+        </p>
+        <button appLoadingButton class="btn auth-submit" type="submit" [loading]="registering()" loadingLabel="Creando cuenta">
+          Crear cuenta
+        </button>
+        <p class="auth-switch only-mobile">¿Ya tienes cuenta? <a class="auth-link" routerLink="/login">Iniciar sesión</a></p>
+      </form>
+    } @else {
+      <div class="auth-form" role="status">
+        <h1 class="auth-title">Revisa tu correo</h1>
+        <p class="muted">Enviamos un enlace de confirmación a <strong class="sent-to">{{ sentTo() }}</strong>. Vence en 15 minutos.</p>
+        @if (registerError(); as message) {
+          <div class="notice notice-error" role="alert">{{ message }}</div>
+        }
+        <button
+          appLoadingButton class="btn btn-ghost auth-submit" type="button"
+          [loading]="resending()" loadingLabel="Reenviando" [disabled]="secondsLeft() > 0" (click)="resend()"
+        >
+          @if (secondsLeft() > 0) {
+            Reenviar correo en {{ secondsLeft() }} s
+          } @else {
+            Reenviar correo
+          }
+        </button>
+        <p class="auth-switch"><a class="auth-link" routerLink="/login">Volver a iniciar sesión</a></p>
+      </div>
+    }
+  </div>
+</app-auth-shell>

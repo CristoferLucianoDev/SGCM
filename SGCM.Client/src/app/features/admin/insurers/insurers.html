@@ -1,0 +1,95 @@
+<div class="page-head"><div><h1>Proveedores de seguro</h1></div></div>
+
+<div class="two-col">
+  <div class="panel">
+    <div class="panel-head">
+      <input class="input" type="search" placeholder="Buscar proveedor" style="max-width: 320px" aria-label="Buscar proveedor" autocomplete="off" [value]="search()" (input)="onSearch($event)">
+      @if (search() !== '') {
+        <button class="link-btn" type="button" (click)="clearFilters()">Limpiar filtros</button>
+      }
+    </div>
+
+    @if (errorMessage(); as message) {
+      <div class="state" role="alert">
+        <p>{{ message }}</p>
+        <button class="btn btn-sm" type="button" (click)="results.reload()">Reintentar</button>
+      </div>
+    } @else if (data(); as list) {
+      @if (list.totalCount === 0) {
+        <div class="state">
+          @if (search() !== '') {
+            <p>No encontramos proveedores que coincidan con "{{ search() }}".</p>
+          } @else {
+            <p>Todavía no hay proveedores de seguro. Registra el primero con el formulario.</p>
+          }
+        </div>
+      } @else {
+        <div class="table-wrap table-cards">
+          <table>
+            <thead><tr><th>Proveedor</th><th>Teléfono</th><th>Correo</th><th>Sitio web</th><th><span class="sr">Acciones</span></th></tr></thead>
+            <tbody>
+              @for (item of list.items; track item.id) {
+                <tr>
+                  <td data-label="Proveedor"><strong>{{ item.name }}</strong><div class="small muted">{{ item.address }}</div></td>
+                  <td class="num" data-label="Teléfono">{{ item.contactPhone }}</td>
+                  <td data-label="Correo">{{ item.contactEmail }}</td>
+                  <td data-label="Sitio web">{{ item.website ?? 'Sin sitio web' }}</td>
+                  <td class="actions"><button class="btn btn-ghost btn-sm" type="button" (click)="edit(item)">Editar<span class="sr"> {{ item.name }}</span></button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (list.totalCount > pageSize) {
+          <div class="pad">
+            <app-pagination [total]="list.totalCount" [pageSize]="pageSize" unit="proveedores" [page]="page()" (pageChange)="page.set($event)" />
+          </div>
+        }
+      }
+    } @else {
+      <div class="table-wrap table-cards">
+        <table>
+          <thead><tr><th>Proveedor</th><th>Teléfono</th><th>Correo</th><th>Sitio web</th><th><span class="sr">Acciones</span></th></tr></thead>
+          <tbody appSkeletonTable [columns]="5" [rows]="3"></tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <form class="panel pad" style="display: grid; gap: 1rem" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h2 class="h3">{{ editing() ? 'Editar proveedor' : 'Registrar proveedor' }}</h2>
+    @if (topError(); as message) {
+      <div class="notice notice-error" role="alert">{{ message }}</div>
+    }
+    <div class="field">
+      <label for="s-n">Nombre</label>
+      <input class="input" id="s-n" formControlName="name" [attr.maxlength]="limits.name" [class.is-invalid]="err('name')" [attr.aria-invalid]="err('name') ? 'true' : null" [attr.aria-describedby]="err('name') ? 's-n-err' : null">
+      @if (err('name'); as message) { <span class="error" id="s-n-err" role="alert">{{ message }}</span> }
+    </div>
+    <div class="field">
+      <label for="s-t">Teléfono de contacto</label>
+      <input class="input" id="s-t" type="tel" formControlName="contactPhone" [attr.maxlength]="limits.contactPhone" [class.is-invalid]="err('contactPhone')" [attr.aria-invalid]="err('contactPhone') ? 'true' : null" [attr.aria-describedby]="err('contactPhone') ? 's-t-err' : null">
+      @if (err('contactPhone'); as message) { <span class="error" id="s-t-err" role="alert">{{ message }}</span> }
+    </div>
+    <div class="field">
+      <label for="s-e">Correo de contacto</label>
+      <input class="input" id="s-e" type="email" formControlName="contactEmail" [class.is-invalid]="err('contactEmail')" [attr.aria-invalid]="err('contactEmail') ? 'true' : null" [attr.aria-describedby]="err('contactEmail') ? 's-e-err' : null">
+      @if (err('contactEmail'); as message) { <span class="error" id="s-e-err" role="alert">{{ message }}</span> }
+    </div>
+    <div class="field">
+      <label for="s-d">Dirección</label>
+      <input class="input" id="s-d" formControlName="address" [attr.maxlength]="limits.address" [class.is-invalid]="err('address')" [attr.aria-invalid]="err('address') ? 'true' : null" [attr.aria-describedby]="err('address') ? 's-d-err' : null">
+      @if (err('address'); as message) { <span class="error" id="s-d-err" role="alert">{{ message }}</span> }
+    </div>
+    <div class="field">
+      <label for="s-w">Sitio web</label>
+      <input class="input" id="s-w" type="url" formControlName="website" [attr.maxlength]="limits.website" [class.is-invalid]="err('website')" [attr.aria-invalid]="err('website') ? 'true' : null" [attr.aria-describedby]="err('website') ? 's-w-hint s-w-err' : 's-w-hint'">
+      <span class="hint" id="s-w-hint">Opcional</span>
+      @if (err('website'); as message) { <span class="error" id="s-w-err" role="alert">{{ message }}</span> }
+    </div>
+    <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Guardando">{{ editing() ? 'Guardar cambios' : 'Registrar proveedor' }}</button>
+    @if (editing()) {
+      <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="cancelEdit()">Cancelar edición</button>
+    }
+  </form>
+</div>

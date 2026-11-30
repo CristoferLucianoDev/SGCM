@@ -1,0 +1,2 @@
+.history-panel { margin-top: 1.5rem; }
+.history-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }

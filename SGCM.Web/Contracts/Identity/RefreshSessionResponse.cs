@@ -5,13 +5,18 @@ namespace SGCM.Web.Contracts.Identity;
 /// </summary>
 /// <param name="AccessToken">Access token JWT nuevo.</param>
 /// <param name="AccessTokenExpiresAt">Momento en que vence el access token.</param>
-/// <param name="RefreshToken">Refresh token nuevo, que reemplaza al presentado.</param>
+/// <param name="RefreshToken">
+/// Refresh token nuevo, que reemplaza al presentado. Es <c>null</c> y se omite del JSON en el modo
+/// de sesión por cookie, donde viaja en la cookie.
+/// </param>
 /// <param name="RefreshTokenExpiresAt">Momento en que vence el refresh token.</param>
 /// <param name="PendingStep">Paso que el usuario debe completar, o <c>null</c> si no tiene ninguno.</param>
 public sealed record RefreshSessionResponse(
     string AccessToken,
     DateTimeOffset AccessTokenExpiresAt,
-    string RefreshToken,
+    [property: System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? RefreshToken,
     DateTimeOffset RefreshTokenExpiresAt,
     string? PendingStep)
 {

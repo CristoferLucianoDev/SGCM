@@ -102,14 +102,18 @@ public static class DependencyInjection
         services.AddScoped<ITwoFactorStatusReader, TwoFactorStatusReader>();
         services.AddScoped<ISpecialtyListReader, SpecialtyListReader>();
         services.AddScoped<IReminderTemplateListReader, ReminderTemplateListReader>();
+        services.AddScoped<IAvailabilitySeriesListReader, AvailabilitySeriesListReader>();
         services.AddScoped<IInsuranceProviderListReader, InsuranceProviderListReader>();
         services.AddScoped<IDoctorSearchReader, DoctorSearchReader>();
         services.AddScoped<IDoctorProfileReader, DoctorProfileReader>();
+        services.AddScoped<IMyPatientProfileReader, MyPatientProfileReader>();
+        services.AddScoped<IMyDoctorProfileReader, MyDoctorProfileReader>();
         services.AddScoped<IInsuranceProviderReader, InsuranceProviderReader>();
         services.AddScoped<IActiveDoctorReader, ActiveDoctorReader>();
         services.AddScoped<IDoctorPatientRelationshipReader, DoctorPatientRelationshipReader>();
         services.AddScoped<IMedicalHistoryReader, MedicalHistoryReader>();
         services.AddScoped<IActiveAppointmentReader, ActiveAppointmentReader>();
+        services.AddScoped<IAppointmentPatientNameReader, AppointmentPatientNameReader>();
         services.AddScoped<IAppointmentNotificationReader, AppointmentNotificationReader>();
         services.AddScoped<IPatientAppointmentHistoryReader, PatientAppointmentHistoryReader>();
         services.AddScoped<IAppointmentReportReader, AppointmentReportReader>();

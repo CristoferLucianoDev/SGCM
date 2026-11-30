@@ -5,8 +5,8 @@ using SGCM.Data.Domain.Scheduling.Appointments;
 namespace SGCM.Data.Application.Scheduling.Queries.GetDoctorSchedule;
 
 /// <summary>
-/// Valida la página, que el estado sea uno de los que muestra la agenda, el rango de fechas, el orden y la longitud
-/// del nombre del paciente.
+/// Valida la página, que los estados sean de los que se consultan en la agenda (pendiente, confirmada o completada),
+/// el rango de fechas, el orden y la longitud del nombre del paciente.
 /// </summary>
 public sealed class GetDoctorScheduleQueryValidator : AbstractValidator<GetDoctorScheduleQuery>
 {
@@ -44,12 +44,13 @@ public sealed class GetDoctorScheduleQueryValidator : AbstractValidator<GetDocto
             .WithErrorCode("Appointment.PageOffsetTooLarge")
             .WithMessage("El desplazamiento de la página supera el máximo permitido.");
 
-        // La agenda solo tiene citas activas; las demás se consultan en el historial.
-        RuleFor(query => query.Status)
-            .Must(status => status is AppointmentStatus.Pending or AppointmentStatus.Confirmed)
-            .When(query => query.Status.HasValue)
+        // Las canceladas y las rechazadas no se consultan en la agenda ni en la lista de atendidas.
+        RuleFor(query => query.Statuses)
+            .Must(statuses => statuses!.All(status =>
+                status is AppointmentStatus.Pending or AppointmentStatus.Confirmed or AppointmentStatus.Completed))
+            .When(query => query.Statuses is not null)
             .WithErrorCode("Appointment.InvalidScheduleStatus")
-            .WithMessage("La agenda solo incluye citas pendientes y confirmadas.");
+            .WithMessage("La lista solo incluye citas pendientes, confirmadas y completadas.");
 
         RuleFor(query => query.Sort)
             .IsInEnum()

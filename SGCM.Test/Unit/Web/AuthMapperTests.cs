@@ -196,6 +196,58 @@ public sealed class AuthMapperTests
         text.ShouldNotContain("refresh-token");
     }
 
+    [Fact]
+    public void ToResponse_LoginInCookieMode_OmitsTheRefreshTokenAndKeepsTheRest()
+    {
+        var tokens = Tokens(PendingStep.DoctorProfile);
+
+        var response = LoginResult.Authenticated(tokens).ToResponse(isMobile: false, cookieMode: true);
+
+        response.RefreshToken.ShouldBeNull();
+        response.AccessToken.ShouldBe("access-token");
+        response.AccessTokenExpiresAt.ShouldBe(AccessTokenExpiresAt);
+        response.RefreshTokenExpiresAt.ShouldBe(RefreshTokenExpiresAt);
+        response.PendingStep.ShouldBe(PendingStepClaimValues.DoctorProfile);
+    }
+
+    [Fact]
+    public void ToResponse_SessionTokensInCookieMode_OmitsTheRefreshToken()
+    {
+        var tokens = Tokens(null);
+
+        tokens.ToResponse(cookieMode: true).RefreshToken.ShouldBeNull();
+        tokens.ToResponse(cookieMode: false).RefreshToken.ShouldBe("refresh-token");
+        tokens.ToResponse().RefreshToken.ShouldBe("refresh-token");
+    }
+
+    [Fact]
+    public void ToRefreshSessionResponse_InCookieMode_OmitsTheRefreshTokenFromTheJson()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var tokens = Tokens(null);
+
+        var cookie = tokens.ToRefreshSessionResponse(cookieMode: true);
+        var body = JsonSerializer.SerializeToElement(cookie, options);
+        var legacy = JsonSerializer.SerializeToElement(tokens.ToRefreshSessionResponse(), options);
+
+        cookie.RefreshToken.ShouldBeNull();
+        cookie.RefreshTokenExpiresAt.ShouldBe(RefreshTokenExpiresAt);
+        body.TryGetProperty("refreshToken", out _).ShouldBeFalse();
+        legacy.GetProperty("refreshToken").GetString().ShouldBe("refresh-token");
+    }
+
+    [Fact]
+    public void ToCommand_WithoutBody_UsesTheCookieTokenAndTheBodyTakesPrecedence()
+    {
+        ((RefreshSessionRequest?)null).ToCommand("cookie-token").ShouldBe(new RefreshSessionCommand("cookie-token"));
+        new RefreshSessionRequest(null).ToCommand("cookie-token").ShouldBe(new RefreshSessionCommand("cookie-token"));
+        new RefreshSessionRequest("body-token").ToCommand("cookie-token").ShouldBe(new RefreshSessionCommand("body-token"));
+        ((LogoutRequest?)null).ToCommand("cookie-token").ShouldBe(new LogoutCommand("cookie-token"));
+        new LogoutRequest("body-token").ToCommand("cookie-token").ShouldBe(new LogoutCommand("body-token"));
+        ((RefreshSessionRequest?)null).ToCommand().ShouldBe(new RefreshSessionCommand(string.Empty));
+        ((LogoutRequest?)null).ToCommand().ShouldBe(new LogoutCommand(string.Empty));
+    }
+
     private static SessionTokens Tokens(PendingStep? step) => new(
         new AccessToken("access-token", AccessTokenExpiresAt),
         "refresh-token",

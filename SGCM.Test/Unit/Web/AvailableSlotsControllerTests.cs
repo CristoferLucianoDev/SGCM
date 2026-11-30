@@ -77,6 +77,58 @@ public sealed class AvailableSlotsControllerTests
         result.ShouldBeOfType<OkObjectResult>().Value.ShouldBeOfType<AvailableSlotsResponse>().Items.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task ListBySpecialty_pasa_la_especialidad_y_los_filtros_y_responde_200_con_los_horarios()
+    {
+        using var cancellation = new CancellationTokenSource();
+        GivenSlots(new AvailableSlotDto(First, First.AddHours(2)));
+
+        var result = await new AvailableSlotsController().ListBySpecialty(
+            new AvailableSlotsBySpecialtyRequest(3, 1, 2), _handler, cancellation.Token);
+
+        var response = result.ShouldBeOfType<OkObjectResult>().Value.ShouldBeOfType<AvailableSlotsResponse>();
+        response.Items.ShouldBe(new[] { new AvailableSlotResponse(First, First.AddHours(2)) });
+        await _handler.Received(1).HandleAsync(
+            new GetAvailableSlotsQuery(SpecialtyId: 3, ProvinceId: 1, MunicipalityId: 2), cancellation.Token);
+    }
+
+    [Fact]
+    public async Task ListBySpecialty_sin_filtros_de_ubicacion_los_deja_nulos()
+    {
+        GivenSlots();
+
+        await new AvailableSlotsController().ListBySpecialty(
+            new AvailableSlotsBySpecialtyRequest(3), _handler, CancellationToken.None);
+
+        await _handler.Received(1).HandleAsync(new GetAvailableSlotsQuery(SpecialtyId: 3), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [MemberData(nameof(Errors))]
+    public async Task ListBySpecialty_utiliza_ErrorResult_con_estado_codigo_y_descripcion(Error error, int status)
+    {
+        GivenFailure(error);
+
+        var result = await new AvailableSlotsController().ListBySpecialty(
+            new AvailableSlotsBySpecialtyRequest(3), _handler, CancellationToken.None);
+
+        AssertProblem(result, error, status);
+    }
+
+    [Fact]
+    public void ListBySpecialty_es_un_GET_solo_para_pacientes_con_la_especialidad_obligatoria()
+    {
+        var action = typeof(AvailableSlotsController).GetMethod(nameof(AvailableSlotsController.ListBySpecialty))!;
+
+        AssertAction(action, "available-slots", UserRole.Patient);
+        AssertResponses(action, 200, 400, 401, 403);
+        action.GetCustomAttributes<ProducesResponseTypeAttribute>().Single(value => value.StatusCode == 400)
+            .Type.ShouldBe(typeof(ProblemDetails));
+        typeof(AvailableSlotsBySpecialtyRequest).GetConstructors().Single().GetParameters()
+            .Single(parameter => parameter.Name == "SpecialtyId")
+            .GetCustomAttributes<Microsoft.AspNetCore.Mvc.ModelBinding.BindRequiredAttribute>().ShouldNotBeEmpty();
+    }
+
     public static IEnumerable<object[]> Errors()
     {
         yield return [AvailableSlotsErrors.DoctorOrSpecialtyRequired, 400];
@@ -131,12 +183,16 @@ public sealed class AvailableSlotsControllerTests
     }
 
     [Fact]
-    public void Las_dos_acciones_son_las_unicas_publicas_del_controlador()
+    public void Las_tres_acciones_son_las_unicas_publicas_del_controlador()
     {
         typeof(AvailableSlotsController)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Select(method => method.Name)
-            .ShouldBe(new[] { nameof(AvailableSlotsController.ListByDoctor), nameof(AvailableSlotsController.ListOwn) },
+            .ShouldBe(new[]
+                {
+                    nameof(AvailableSlotsController.ListByDoctor), nameof(AvailableSlotsController.ListBySpecialty),
+                    nameof(AvailableSlotsController.ListOwn)
+                },
                 ignoreOrder: true);
     }
 
@@ -155,7 +211,8 @@ public sealed class AvailableSlotsControllerTests
         var responses = method.GetCustomAttributes<ProducesResponseTypeAttribute>().ToArray();
         responses.Select(value => value.StatusCode).ShouldBe(statuses, ignoreOrder: true);
         responses.Single(value => value.StatusCode == 200).Type.ShouldBe(typeof(AvailableSlotsResponse));
-        responses.Single(value => value.StatusCode == 404).Type.ShouldBe(typeof(ProblemDetails));
+        // El 404 solo lo declaran las acciones que buscan a un médico concreto; ListBySpecialty no puede devolverlo.
+        responses.Where(value => value.StatusCode == 404).ShouldAllBe(value => value.Type == typeof(ProblemDetails));
     }
 
     private static void AssertProblem(IActionResult result, Error error, int status)

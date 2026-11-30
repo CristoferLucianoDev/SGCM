@@ -39,14 +39,14 @@ public sealed class GetDoctorScheduleQueryTests
     public async Task Pasa_al_lector_el_medico_de_la_sesion_los_filtros_combinados_y_la_pagina()
     {
         var query = new GetDoctorScheduleQuery(
-            AppointmentStatus.Confirmed, January1, January1.AddDays(6), "  maria  ", DoctorScheduleSort.Descending, 2, 10);
+            [AppointmentStatus.Confirmed], January1, January1.AddDays(6), "  maria  ", DoctorScheduleSort.Descending, 2, 10);
 
         var result = await Handle(query);
 
         result.Value.ShouldBeSameAs(_page);
         await _reader.Received(1).ListAsync(
             DoctorId,
-            new DoctorScheduleFilter(AppointmentStatus.Confirmed, January1, January1.AddDays(6), "maria", DoctorScheduleSort.Descending),
+            MatchesFilter([AppointmentStatus.Confirmed], January1, January1.AddDays(6), "maria", DoctorScheduleSort.Descending),
             2, 10, CancellationToken.None);
     }
 
@@ -56,8 +56,15 @@ public sealed class GetDoctorScheduleQueryTests
         await Handle(new GetDoctorScheduleQuery(PatientName: "   "));
 
         await _reader.Received(1).ListAsync(
-            DoctorId, new DoctorScheduleFilter(null, null, null, null, DoctorScheduleSort.Ascending), 1, 20, CancellationToken.None);
+            DoctorId, MatchesFilter([], null, null, null, DoctorScheduleSort.Ascending), 1, 20, CancellationToken.None);
     }
+
+    // Statuses es una lista y la igualdad del record la compara por referencia: se compara propiedad por propiedad.
+    private static DoctorScheduleFilter MatchesFilter(
+        AppointmentStatus[] statuses, DateOnly? from, DateOnly? to, string? patientName, DoctorScheduleSort sort) =>
+        Arg.Is<DoctorScheduleFilter>(filter =>
+            filter.Statuses.SequenceEqual(statuses) && filter.From == from && filter.To == to
+            && filter.PatientName == patientName && filter.Sort == sort);
 
     [Fact]
     public async Task Un_usuario_que_no_es_medico_activo_no_tiene_agenda()
@@ -80,12 +87,12 @@ public sealed class GetDoctorScheduleQueryTests
     [Theory]
     [InlineData(AppointmentStatus.Pending, true)]
     [InlineData(AppointmentStatus.Confirmed, true)]
+    [InlineData(AppointmentStatus.Completed, true)]
     [InlineData(AppointmentStatus.Cancelled, false)]
     [InlineData(AppointmentStatus.Rejected, false)]
-    [InlineData(AppointmentStatus.Completed, false)]
-    public void La_agenda_solo_filtra_por_estados_activos(AppointmentStatus status, bool valid)
+    public void La_lista_solo_filtra_por_estados_pendiente_confirmada_o_completada(AppointmentStatus status, bool valid)
     {
-        var result = _validator.Validate(new GetDoctorScheduleQuery(Status: status));
+        var result = _validator.Validate(new GetDoctorScheduleQuery(Statuses: [status]));
 
         result.IsValid.ShouldBe(valid);
         if (!valid) result.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe("Appointment.InvalidScheduleStatus");

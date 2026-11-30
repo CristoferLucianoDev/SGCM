@@ -1,0 +1,21 @@
+/* Modal de confirmación. Basado en Uiverse.io (mobinkakei), licencia MIT, convertido de Tailwind y pasado a tema claro. */
+.modal { border: 0; padding: 0; border-radius: 16px; width: min(400px, calc(100vw - 32px)); box-shadow: 0 20px 50px rgba(20, 35, 31, .25); background: #fff; color: var(--ink); }
+.modal::backdrop { background: rgba(20, 35, 31, .4); }
+.modal[open] { animation: modal-in .2s ease-out; }
+.modal-card { padding: 1.75rem 1.5rem 1.4rem; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.modal-icon { --tone: var(--st-canc-bd); --tone-bg: var(--st-canc-bg); width: 64px; height: 64px; border-radius: 50%; background: var(--tone-bg); color: var(--tone); display: grid; place-items: center; }
+.modal-icon svg { width: 30px; height: 30px; }
+.modal.is-primary .modal-icon { --tone: var(--pine); --tone-bg: var(--pine-wash); }
+h2 { font-size: 1.3rem; font-weight: 700; margin-top: 1rem; }
+.modal-text { font-size: .92rem; color: var(--ink-soft); margin-top: .5rem; padding: 0 .25rem; line-height: 1.5; }
+.modal-data { margin: 1rem 0 0; width: 100%; display: grid; grid-template-columns: auto 1fr; gap: .45rem 1rem; text-align: left; background: var(--paper); border-radius: var(--r-sm); padding: .9rem 1rem; max-height: 40vh; overflow-y: auto; }
+.modal-data dt { color: var(--ink-soft); font-size: .88rem; }
+.modal-data dd { margin: 0; font-weight: 700; }
+.modal-reason { width: 100%; text-align: left; margin-top: 1rem; }
+.modal-reason textarea { min-height: 90px; }
+.modal-error { margin-top: 1rem; width: 100%; padding: .7rem .9rem; border-radius: var(--r-sm); background: var(--st-canc-bg); color: var(--st-canc-tx); font-size: .88rem; text-align: left; }
+.modal-actions { display: flex; gap: .75rem; justify-content: center; margin-top: 1.4rem; flex-wrap: wrap; }
+.modal:not(.is-primary) .modal-confirm { background: #B5473A; color: #fff; border-color: #B5473A; }
+.modal:not(.is-primary) .modal-confirm:hover { background: #963A2F; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .modal[open] { animation: none; } }

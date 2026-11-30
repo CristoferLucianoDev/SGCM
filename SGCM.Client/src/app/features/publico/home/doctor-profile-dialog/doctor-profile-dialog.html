@@ -1,0 +1,40 @@
+<dialog #dialog class="profile-dialog" aria-labelledby="profile-title" (close)="onClose()" (click)="onBackdropClick($event)">
+  @if (doctorId() !== null) {
+    <div class="profile-card">
+      @if (profile.isLoading()) {
+        <h2 id="profile-title" class="sr">Cargando perfil</h2>
+        <app-skeleton-rows [count]="2" />
+      } @else if (notFound()) {
+        <h2 id="profile-title">Perfil no disponible</h2>
+        <p class="muted">Este médico no tiene un perfil público disponible.</p>
+      } @else if (errorMessage(); as message) {
+        <h2 id="profile-title">No pudimos cargar el perfil</h2>
+        <p class="muted" role="alert">{{ message }}</p>
+        <button class="btn btn-sm" type="button" (click)="profile.reload()">Reintentar</button>
+      } @else if (profile.hasValue() && profile.value(); as doctor) {
+        <header class="profile-head">
+          <div class="avatar" aria-hidden="true">{{ initialsOf(doctor.fullName) }}</div>
+          <div>
+            <h2 id="profile-title">{{ doctor.fullName }}</h2>
+            <p class="muted">{{ specialtyNames(doctor.specialties) }}</p>
+          </div>
+        </header>
+        <dl class="profile-data">
+          <dt>Consultorio</dt>
+          <dd>{{ doctor.addressLine }}<br>{{ doctor.municipality.name }}, {{ doctor.province.name }}</dd>
+          <dt>Experiencia</dt>
+          <dd>{{ yearsLabel(doctor.yearsOfExperience) }}</dd>
+          <dt>Consulta</dt>
+          <dd>{{ formatFee(doctor.consultationFee) }}</dd>
+        </dl>
+        <p class="profile-bio">{{ doctor.biography }}</p>
+      }
+      <div class="profile-actions">
+        <button class="btn btn-ghost" type="button" (click)="closed.emit()">Cerrar</button>
+        @if (profile.hasValue() && profile.value(); as doctor) {
+          <a class="btn" routerLink="/agendar" [queryParams]="{ medico: doctor.id }">Agendar cita</a>
+        }
+      </div>
+    </div>
+  }
+</dialog>

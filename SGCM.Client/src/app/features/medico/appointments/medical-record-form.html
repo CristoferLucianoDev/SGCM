@@ -1,0 +1,28 @@
+<form class="record-form" [formGroup]="form" (submit)="save($event)" novalidate>
+  <p class="muted">Registra el diagnóstico, el tratamiento y las notas de la consulta. Escribe al menos una parte.</p>
+  @if (hasPrevious()) {
+    <div class="notice">Ya hay un registro de esta cita: lo que guardes se agrega como una versión nueva y la anterior se conserva.</div>
+  }
+  @if (topError(); as message) {
+    <div class="notice notice-error" role="alert">{{ message }}</div>
+  }
+  <div class="field">
+    <label for="mr-diag">Diagnóstico</label>
+    <textarea class="input" id="mr-diag" formControlName="diagnosis" [class.is-invalid]="err('diagnosis')" [attr.aria-invalid]="err('diagnosis') ? 'true' : null" [attr.aria-describedby]="err('diagnosis') ? 'mr-diag-err' : null"></textarea>
+    @if (err('diagnosis'); as message) { <span class="error" id="mr-diag-err" role="alert">{{ message }}</span> }
+  </div>
+  <div class="field">
+    <label for="mr-trat">Tratamiento</label>
+    <textarea class="input" id="mr-trat" formControlName="treatment" [class.is-invalid]="err('treatment')" [attr.aria-invalid]="err('treatment') ? 'true' : null" [attr.aria-describedby]="err('treatment') ? 'mr-trat-err' : null"></textarea>
+    @if (err('treatment'); as message) { <span class="error" id="mr-trat-err" role="alert">{{ message }}</span> }
+  </div>
+  <div class="field">
+    <label for="mr-notas">Notas</label>
+    <textarea class="input" id="mr-notas" formControlName="notes" [class.is-invalid]="err('notes')" [attr.aria-invalid]="err('notes') ? 'true' : null" [attr.aria-describedby]="err('notes') ? 'mr-notas-err' : null"></textarea>
+    @if (err('notes'); as message) { <span class="error" id="mr-notas-err" role="alert">{{ message }}</span> }
+  </div>
+  <div class="row">
+    <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Guardando">Guardar registro</button>
+    <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="cancelled.emit()">Volver</button>
+  </div>
+</form>

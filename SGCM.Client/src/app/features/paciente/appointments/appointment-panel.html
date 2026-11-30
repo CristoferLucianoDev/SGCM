@@ -1,0 +1,88 @@
+@if (isOpen()) {
+  <div class="scrim is-open" (click)="close()"></div>
+}
+<aside class="drawer" [class.is-open]="isOpen()" [attr.aria-hidden]="!isOpen()" role="dialog" aria-labelledby="panel-title" [attr.inert]="isOpen() ? null : ''" [style.width]="rescheduling() ? 'min(760px, 100%)' : null">
+  <header>
+    <div>
+      @if (view(); as v) {
+        <app-status-badge [status]="v.status" />
+      }
+      <h2 id="panel-title">{{ view()?.title ?? 'Detalle de la cita' }}</h2>
+    </div>
+    <button #closeButton type="button" class="icon-btn" aria-label="Cerrar" (click)="close()">
+      <svg aria-hidden="true"><use href="#i-x" /></svg>
+    </button>
+  </header>
+
+  @if (detail.isLoading() && !view()) {
+    <div class="body"><app-skeleton-rows [count]="3" [avatar]="false" /></div>
+  } @else if (errorMessage(); as message) {
+    <div class="body" role="alert">
+      <p>{{ message }}</p>
+      <button class="btn btn-sm" type="button" (click)="detail.reload()">Reintentar</button>
+    </div>
+  } @else if (view(); as v) {
+    @if (rescheduling()) {
+      <div class="body">
+        <p class="muted">Elige un horario nuevo con {{ v.value.appointment.doctorName }}.</p>
+        @if (slotsError(); as message) {
+          <div class="notice notice-error" role="alert">{{ message }} <button class="link-btn" type="button" (click)="slots.reload()">Reintentar</button></div>
+        }
+        <app-slot-picker [slots]="slotList()" [(selected)]="newSlot" [loading]="slots.isLoading()" />
+        @if (newSlot(); as chosen) {
+          <div class="notice">Nuevo horario: <strong>{{ formatSlot(chosen) }}</strong></div>
+        }
+        @if (rescheduleError(); as message) {
+          <div class="notice notice-error" role="alert">{{ message }}</div>
+        }
+      </div>
+      <footer>
+        <button appLoadingButton type="button" class="btn" [disabled]="newSlot() === null" [loading]="rescheduleBusy()" loadingLabel="Reprogramando" (click)="confirmReschedule()">Confirmar nuevo horario</button>
+        <button type="button" class="btn btn-ghost" [disabled]="rescheduleBusy()" (click)="cancelReschedule()">Volver</button>
+      </footer>
+    } @else {
+      <div class="body">
+        <dl>
+          <dt>Fecha</dt><dd>{{ v.date }}</dd>
+          <dt>Hora</dt><dd>{{ v.time }}</dd>
+          <dt>Especialidad</dt><dd>{{ v.value.appointment.specialtyName }}</dd>
+          <dt>Médico</dt><dd>{{ v.value.appointment.doctorName }}</dd>
+        </dl>
+        <div>
+          <strong class="small">Motivo de consulta</strong>
+          <p class="muted">{{ v.value.reasonForVisit ?? 'Sin motivo indicado.' }}</p>
+        </div>
+        @if (v.value.statusReason) {
+          <div>
+            <strong class="small">Motivo de cancelación o rechazo</strong>
+            <p class="muted">{{ v.value.statusReason }}</p>
+          </div>
+        }
+        @if (v.deadline; as deadline) {
+          <div class="notice">El médico puede responder hasta el {{ deadline }}.</div>
+        }
+        <div class="doc-card">
+          <div class="avatar" aria-hidden="true">{{ v.initials }}</div>
+          <div>
+            <strong>{{ v.value.appointment.doctorName }}</strong>
+            @if (v.value.doctorProfile; as profile) {
+              <div class="small muted">{{ profile.addressLine }}, {{ profile.municipality.name }}, {{ profile.province.name }}. {{ profile.yearsOfExperience }} años de experiencia. {{ v.fee }}.</div>
+            } @else {
+              <div class="small muted">{{ v.value.appointment.specialtyName }}</div>
+            }
+          </div>
+        </div>
+      </div>
+      @if (v.canCancel || v.canReschedule) {
+        <footer>
+          @if (v.canReschedule) {
+            <button type="button" class="btn" (click)="startReschedule()">Reprogramar</button>
+          }
+          @if (v.canCancel) {
+            <button type="button" class="btn btn-danger" (click)="cancel()">Cancelar cita</button>
+          }
+        </footer>
+      }
+    }
+  }
+</aside>

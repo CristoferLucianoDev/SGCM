@@ -5,6 +5,7 @@ using SGCM.Data.Application.Common;
 using SGCM.Data.Application.Messaging.Commands.CreateReminderTemplate;
 using SGCM.Data.Application.Messaging.Commands.DeactivateReminderTemplate;
 using SGCM.Data.Application.Messaging.Commands.UpdateReminderTemplate;
+using SGCM.Data.Application.Messaging.Queries.ListReminderPlaceholders;
 using SGCM.Data.Application.Messaging.Queries.ListReminderTemplates;
 using SGCM.Data.Application.Messaging.ReminderTemplates;
 using SGCM.Data.Domain.Common;
@@ -18,6 +19,30 @@ namespace SGCM.Web.Api.Controllers.Messaging;
 [Route("api/doctors/me/reminder-templates")]
 public sealed class DoctorReminderTemplatesController : ApiControllerBase
 {
+    private const string PlaceholdersRoute = "placeholders";
+
+    /// <summary>Marcadores que admiten el asunto y el cuerpo de una plantilla.</summary>
+    /// <remarks>
+    /// Cada marcador viene tal como se escribe, por ejemplo {PatientName}, con su descripción. Salen del dominio, los
+    /// mismos que valida la API al crear o editar una plantilla. La respuesta no se guarda en ninguna caché.
+    /// </remarks>
+    /// <param name="handler">Manejador de la consulta.</param>
+    /// <param name="cancellationToken">Token de cancelación de la petición.</param>
+    [HttpGet(PlaceholdersRoute)]
+    [Authorize(Roles = nameof(UserRole.Doctor))]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(ReminderPlaceholderListResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ListPlaceholders(
+        [FromServices] IQueryHandler<ListReminderPlaceholdersQuery, IReadOnlyList<ReminderPlaceholderDto>> handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new ListReminderPlaceholdersQuery(), cancellationToken);
+
+        return result.IsSuccess ? Ok(result.Value.ToResponse()) : ErrorResult(result.Error);
+    }
+
     /// <summary>Plantillas que el médico autenticado puede usar, paginadas.</summary>
     /// <remarks>
     /// Sus plantillas activas y las globales activas, estas con isReadOnly en true. Primero las globales y después las

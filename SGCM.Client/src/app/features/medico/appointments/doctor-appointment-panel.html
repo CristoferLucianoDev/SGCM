@@ -1,0 +1,133 @@
+@if (isOpen()) {
+  <div class="scrim is-open" (click)="close()"></div>
+}
+<aside class="drawer" [class.is-open]="isOpen()" [attr.aria-hidden]="!isOpen()" role="dialog" aria-labelledby="doctor-panel-title" [attr.inert]="isOpen() ? null : ''" [style.width]="mode() === 'reschedule' ? 'min(760px, 100%)' : null">
+  <header>
+    <div>
+      @if (view(); as v) {
+        <app-status-badge [status]="v.status" />
+      }
+      <h2 id="doctor-panel-title">{{ view()?.title ?? 'Detalle de la cita' }}</h2>
+    </div>
+    <button #closeButton type="button" class="icon-btn" aria-label="Cerrar" (click)="close()">
+      <svg aria-hidden="true"><use href="#i-x" /></svg>
+    </button>
+  </header>
+
+  @if (loading() && !view()) {
+    <div class="body"><app-skeleton-rows [count]="3" [avatar]="false" /></div>
+  } @else if (errorMessage(); as message) {
+    <div class="body" role="alert">
+      <p>{{ message }}</p>
+      <button class="btn btn-sm" type="button" (click)="detail.reload()">Reintentar</button>
+    </div>
+  } @else if (view(); as v) {
+    @switch (mode()) {
+      @case ('reschedule') {
+        <div class="body">
+          <p class="muted">Elige un horario nuevo para la cita de {{ v.title }}.</p>
+          @if (slotsError(); as message) {
+            <div class="notice notice-error" role="alert">{{ message }} <button class="link-btn" type="button" (click)="slots.reload()">Reintentar</button></div>
+          }
+          <app-slot-picker [slots]="slotList()" [(selected)]="newSlot" [loading]="slots.isLoading()" />
+          @if (newSlot(); as chosen) {
+            <div class="notice">Nuevo horario: <strong>{{ formatSlot(chosen) }}</strong></div>
+          }
+          @if (rescheduleError(); as message) {
+            <div class="notice notice-error" role="alert">{{ message }}</div>
+          }
+        </div>
+        <footer>
+          <button appLoadingButton type="button" class="btn" [disabled]="newSlot() === null" [loading]="rescheduleBusy()" loadingLabel="Reprogramando" (click)="confirmReschedule()">Confirmar nuevo horario</button>
+          <button type="button" class="btn btn-ghost" [disabled]="rescheduleBusy()" (click)="backToDetail()">Volver</button>
+        </footer>
+      }
+      @case ('extend') {
+        <form class="body" (submit)="submitExtend($event)" novalidate>
+          <p class="muted">Suma horas al final de la consulta en curso.</p>
+          @if (extendTopError(); as message) {
+            <div class="notice notice-error" role="alert">{{ message }}</div>
+          }
+          <div class="field">
+            <label for="ex-horas">Horas adicionales</label>
+            <input class="input" id="ex-horas" type="number" inputmode="numeric" step="1" [formControl]="hours" [class.is-invalid]="extendError()" [attr.aria-invalid]="extendError() ? 'true' : null" [attr.aria-describedby]="extendError() ? 'ex-horas-err' : null">
+            @if (extendError(); as message) { <span class="error" id="ex-horas-err" role="alert">{{ message }}</span> }
+          </div>
+          <div class="row">
+            <button appLoadingButton class="btn" type="submit" [loading]="extendBusy()" loadingLabel="Extendiendo">Extender consulta</button>
+            <button class="btn btn-ghost" type="button" [disabled]="extendBusy()" (click)="backToDetail()">Volver</button>
+          </div>
+        </form>
+      }
+      @case ('record') {
+        <div class="body">
+          <app-medical-record-form [appointmentId]="v.value.appointmentId" [patientId]="v.value.patientId" (saved)="afterSubform()" (cancelled)="backToDetail()" />
+        </div>
+      }
+      @case ('reminder') {
+        <div class="body">
+          <app-reminder-form [appointmentId]="v.value.appointmentId" (scheduled)="afterSubform()" (cancelled)="backToDetail()" />
+        </div>
+      }
+      @default {
+        <div class="body">
+          <dl>
+            <dt>Fecha</dt><dd>{{ v.date }}</dd>
+            <dt>Hora</dt><dd>{{ v.time }}</dd>
+            <dt>Especialidad</dt><dd>{{ v.value.specialtyName }}</dd>
+          </dl>
+          @if (v.value.isInProgress) {
+            <div class="notice">Esta consulta está en curso.</div>
+          }
+          <div>
+            <strong class="small">Motivo de consulta</strong>
+            <p class="muted">{{ v.value.reasonForVisit ?? 'Sin motivo indicado.' }}</p>
+          </div>
+          @if (v.deadline; as deadline) {
+            <div class="notice notice-warn">
+              Responde antes del {{ deadline.until }}.
+              @if (deadline.remaining; as remaining) { Quedan {{ remaining }}. }
+            </div>
+          }
+          <div class="doc-card">
+            <div class="avatar" aria-hidden="true">{{ v.initials }}</div>
+            <div>
+              <strong>{{ v.value.patientName }}</strong>
+              <div class="small muted">Tel. {{ v.value.patientPhoneNumber }}</div>
+              <div class="small muted" style="overflow-wrap: anywhere">{{ v.value.patientEmail }}</div>
+              <a class="link-btn small" routerLink="/historial" [queryParams]="{ paciente: v.value.patientId, nombre: v.value.patientName }">Ver historial clínico</a>
+            </div>
+          </div>
+        </div>
+        @if (v.allowed.size > 0) {
+          <footer>
+            @if (can(actions.confirm)) {
+              <button type="button" class="btn" (click)="confirmAppointment()">Confirmar</button>
+            }
+            @if (can(actions.complete)) {
+              <button type="button" class="btn" (click)="completeAppointment()">Completar</button>
+            }
+            @if (can(actions.recordMedicalHistory)) {
+              <button type="button" class="btn btn-ghost" (click)="mode.set('record')">Registrar historial</button>
+            }
+            @if (can(actions.scheduleReminder)) {
+              <button type="button" class="btn btn-ghost" (click)="mode.set('reminder')">Programar recordatorio</button>
+            }
+            @if (can(actions.reschedule)) {
+              <button type="button" class="btn btn-ghost" (click)="startReschedule()">Reprogramar</button>
+            }
+            @if (can(actions.extend)) {
+              <button type="button" class="btn btn-ghost" (click)="startExtend()">Extender</button>
+            }
+            @if (can(actions.reject)) {
+              <button type="button" class="btn btn-danger" (click)="rejectAppointment()">Rechazar</button>
+            }
+            @if (can(actions.cancel)) {
+              <button type="button" class="btn btn-danger" (click)="cancelAppointment()">Cancelar cita</button>
+            }
+          </footer>
+        }
+      }
+    }
+  }
+</aside>

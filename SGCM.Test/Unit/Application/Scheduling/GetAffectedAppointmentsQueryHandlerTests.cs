@@ -24,6 +24,7 @@ public sealed class GetAffectedAppointmentsQueryHandlerTests
     private readonly IActiveDoctorReader _doctors = Substitute.For<IActiveDoctorReader>();
     private readonly IDoctorAvailabilityRepository _blocks = Substitute.For<IDoctorAvailabilityRepository>();
     private readonly IAffectedAppointmentsPolicy _policy = Substitute.For<IAffectedAppointmentsPolicy>();
+    private readonly IAppointmentPatientNameReader _patientNames = Substitute.For<IAppointmentPatientNameReader>();
     private IReadOnlyCollection<TimeRange>? _evaluated;
 
     public GetAffectedAppointmentsQueryHandlerTests()
@@ -37,6 +38,8 @@ public sealed class GetAffectedAppointmentsQueryHandlerTests
             .Returns(new AffectedAppointments(
                 [new BookedInterval(1, Range(0, 2)), new BookedInterval(2, Range(2, 4))], IsShortNotice: true,
                 new ShortNoticeCancellation(6, 30)));
+        _patientNames.GetPatientNamesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, string> { [1] = "Ana Pérez", [2] = "Luis Gómez" });
     }
 
     [Fact]
@@ -45,8 +48,26 @@ public sealed class GetAffectedAppointmentsQueryHandlerTests
         var result = await Handle(new GetAffectedAppointmentsQuery(BlockId));
 
         result.IsSuccess.ShouldBeTrue();
-        result.Value.ShouldBe(new AffectedAppointmentsDto(2, true, true, 6, 30));
+        (result.Value.Count, result.Value.IsReasonRequired, result.Value.IsShortNotice).ShouldBe((2, true, true));
+        (result.Value.ShortNoticeThresholdHours, result.Value.MinimumShortNoticeWords).ShouldBe((6, 30));
+        result.Value.Appointments.Count.ShouldBe(2);
+        result.Value.Appointments[0].ShouldBe(new AffectedAppointmentDto(1, "Ana Pérez", BlockStart, BlockStart.AddHours(2)));
+        result.Value.Appointments[1].ShouldBe(new AffectedAppointmentDto(2, "Luis Gómez", BlockStart.AddHours(2), BlockStart.AddHours(4)));
         _evaluated.ShouldBe(new[] { Range(0, 6) });
+    }
+
+    [Fact]
+    public async Task Pide_los_nombres_solo_de_las_citas_afectadas_y_usa_un_texto_si_falta_alguno()
+    {
+        _patientNames.GetPatientNamesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, string> { [1] = "Ana Pérez" });
+
+        var result = await Handle(new GetAffectedAppointmentsQuery(BlockId));
+
+        await _patientNames.Received(1).GetPatientNamesAsync(
+            Arg.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 1, 2 })), Arg.Any<CancellationToken>());
+        result.Value.Appointments.Select(appointment => appointment.PatientName)
+            .SequenceEqual(["Ana Pérez", "Paciente sin nombre"]).ShouldBeTrue();
     }
 
     [Fact]
@@ -114,7 +135,7 @@ public sealed class GetAffectedAppointmentsQueryHandlerTests
     }
 
     private Task<Result<AffectedAppointmentsDto>> Handle(GetAffectedAppointmentsQuery query) =>
-        new GetAffectedAppointmentsQueryHandler(_currentUser, _doctors, _blocks, _policy, new GetAffectedAppointmentsQueryValidator())
+        new GetAffectedAppointmentsQueryHandler(_currentUser, _doctors, _blocks, _policy, _patientNames, new GetAffectedAppointmentsQueryValidator())
             .HandleAsync(query, CancellationToken.None);
 
     private static DoctorAvailability Block(int doctorId)

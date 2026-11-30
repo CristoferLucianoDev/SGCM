@@ -1,0 +1,52 @@
+<div class="app">
+  <header class="mobile-bar">
+    <app-brand [subtitle]="false" [link]="false" />
+    <button
+      type="button"
+      class="icon-btn"
+      aria-label="Abrir menú"
+      aria-controls="sidebar"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="toggleMenu()"
+    >
+      <svg aria-hidden="true"><use href="#i-menu" /></svg>
+    </button>
+  </header>
+
+  @if (menuOpen()) {
+    <div class="scrim" (click)="closeMenu()"></div>
+  }
+
+  <aside id="sidebar" class="sidebar" [class.is-open]="menuOpen()">
+    <div class="sidebar-head">
+      <app-brand [link]="false" />
+      <button type="button" class="icon-btn close-menu" aria-label="Cerrar menú" (click)="closeMenu()">
+        <svg aria-hidden="true"><use href="#i-x" /></svg>
+      </button>
+    </div>
+    <nav class="side-nav" aria-label="Principal">
+      @for (item of items(); track item.path) {
+        <a [routerLink]="item.path" routerLinkActive ariaCurrentWhenActive="page" (click)="closeMenu()">
+          <svg aria-hidden="true"><use [attr.href]="'#' + item.icon" /></svg>{{ item.label }}
+        </a>
+      }
+    </nav>
+    @if (user(); as current) {
+      <div class="side-user">
+        <div class="avatar">{{ current.initials }}</div>
+        <div class="side-user-text">
+          <strong>{{ current.name }}</strong>
+          <span>{{ current.roleLabel }}</span>
+        </div>
+        <button type="button" class="icon-btn logout" aria-label="Cerrar sesión" [disabled]="loggingOut()" (click)="logout()">
+          <svg aria-hidden="true"><use href="#i-out" /></svg>
+        </button>
+      </div>
+    }
+  </aside>
+
+  <main class="main">
+    <router-outlet />
+  </main>
+</div>
+<app-site-footer />

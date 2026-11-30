@@ -1,0 +1,65 @@
+<dialog
+  #dialog
+  class="modal"
+  [class.is-primary]="confirmService.request()?.options?.tone === 'primary'"
+  aria-labelledby="confirm-title"
+  aria-describedby="confirm-text"
+  (click)="confirmService.request() && onBackdropClick($event, confirmService.request()!)"
+  (cancel)="confirmService.request() && onNativeCancel($event, confirmService.request()!)"
+>
+  @if (confirmService.request(); as request) {
+    <div class="modal-card">
+      <span class="modal-icon" aria-hidden="true"><svg><use [attr.href]="'#' + request.options.icon" /></svg></span>
+      <h2 id="confirm-title">{{ request.options.title }}</h2>
+      <p id="confirm-text" class="modal-text">{{ request.options.text }}</p>
+
+      @if (request.options.data; as data) {
+        <dl class="modal-data">
+          @for (item of data; track $index) {
+            <dt>{{ item[0] }}</dt>
+            <dd>{{ item[1] }}</dd>
+          }
+        </dl>
+      }
+
+      @if (request.options.reason; as reasonConfig) {
+        <div class="field modal-reason">
+          <label for="confirm-reason">{{ reasonConfig.label }}</label>
+          <textarea
+            #reasonInput
+            class="input"
+            id="confirm-reason"
+            maxlength="500"
+            [attr.aria-describedby]="reasonError() ? 'confirm-reason-error' : reasonConfig.hint ? 'confirm-reason-hint' : null"
+            [attr.aria-invalid]="reasonError() ? 'true' : null"
+            [value]="reason()"
+            (input)="onReasonInput($event)"
+          ></textarea>
+          @if (reasonError(); as message) {
+            <span class="error" id="confirm-reason-error" role="alert">{{ message }}</span>
+          } @else if (reasonConfig.hint) {
+            <span class="hint" id="confirm-reason-hint">{{ reasonConfig.hint }}</span>
+          }
+        </div>
+      }
+
+      @if (errorMessage(); as message) {
+        <p class="modal-error" role="alert">{{ message }}</p>
+      }
+
+      <div class="modal-actions">
+        <button #cancelButton type="button" class="btn btn-ghost pill" [disabled]="busy()" (click)="cancel(request)">
+          {{ request.options.cancelLabel ?? 'Volver' }}
+        </button>
+        <button
+          appLoadingButton
+          type="button"
+          class="btn pill modal-confirm"
+          [loading]="busy()"
+          [loadingLabel]="request.options.loadingLabel"
+          (click)="confirm(request)"
+        >{{ request.options.confirmLabel }}</button>
+      </div>
+    </div>
+  }
+</dialog>

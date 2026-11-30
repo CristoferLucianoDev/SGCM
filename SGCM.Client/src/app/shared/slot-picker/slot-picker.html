@@ -1,0 +1,23 @@
+<div class="slots-toolbar">
+  <div class="range" aria-live="polite">{{ week()?.range ?? 'Sin horarios' }}</div>
+  <div class="row">
+    <button type="button" class="icon-btn" aria-label="Semana anterior" [disabled]="!hasPrev()" (click)="move(-1)"><svg aria-hidden="true"><use href="#i-left" /></svg></button>
+    <button type="button" class="icon-btn" aria-label="Semana siguiente" [disabled]="!hasNext()" (click)="move(1)"><svg aria-hidden="true"><use href="#i-right" /></svg></button>
+  </div>
+</div>
+<div class="week-slots" [class.is-skel]="loading()" [attr.aria-busy]="loading()">
+  @for (day of week()?.days ?? []; track day.key) {
+    <div>
+      <h3>{{ day.label }}<span>{{ day.month }}</span></h3>
+      @for (slot of day.slots; track slot.startsAt) {
+        <button
+          type="button" class="slot" [class.is-selected]="selected() === slot.startsAt"
+          [attr.aria-pressed]="selected() === slot.startsAt"
+          (click)="selected.set(slot.startsAt)"
+        >{{ slot.time }}<small>hasta {{ slot.until }}</small></button>
+      }
+    </div>
+  } @empty {
+    <div class="week-empty">No hay horarios libres.</div>
+  }
+</div>

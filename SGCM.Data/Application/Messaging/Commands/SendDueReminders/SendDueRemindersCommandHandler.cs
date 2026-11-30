@@ -80,6 +80,6 @@ internal sealed class SendDueRemindersCommandHandler(
     }
 
     private static string DefaultSubject(AppointmentNotificationData appointment) =>
-        $"Recordatorio de su cita de {appointment.SpecialtyName} del " +
+        $"Recordatorio de su cita de {SubjectText.RemoveControlCharacters(appointment.SpecialtyName)} del " +
         AppointmentNotificationFormats.Date(appointment.AppointmentDate);
 }

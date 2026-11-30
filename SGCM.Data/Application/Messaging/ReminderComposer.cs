@@ -17,8 +17,12 @@ internal sealed class ReminderComposer(ITemplateRenderer renderer)
 
         var values = AppointmentTemplateValues.From(appointment);
 
+        // El asunto es un encabezado de una sola línea: se sanea ya renderizado para cubrir también los saltos que
+        // traiga la propia plantilla. El cuerpo conserva los saltos porque se codifica al enviarse.
+        var subject = renderer.Render(template.Subject, values, htmlEncode: false);
+
         return new ComposedReminder(
-            renderer.Render(template.Subject, values, htmlEncode: false),
+            SubjectText.RemoveControlCharacters(subject),
             renderer.Render(template.BodyTemplate, values, htmlEncode: false));
     }
 }

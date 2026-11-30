@@ -26,7 +26,7 @@ namespace SGCM.Test.Integration.Persistence;
 public sealed class DoctorScheduleReaderTests(PostgresFixture database) : IntegrationTestBase(database)
 {
     private const string TimeZone = "America/Santo_Domingo";
-    private static readonly DoctorScheduleFilter NoFilter = new(null, null, null, null, DoctorScheduleSort.Ascending);
+    private static readonly DoctorScheduleFilter NoFilter = new([], null, null, null, DoctorScheduleSort.Ascending);
 
     [Fact]
     public async Task Solo_devuelve_las_citas_activas_del_medico_con_paciente_especialidad_estado_y_hora_local()
@@ -84,7 +84,7 @@ public sealed class DoctorScheduleReaderTests(PostgresFixture database) : Integr
         await InsertAppointmentAsync(context, patient, doctor, Utc(2027, 1, 12, 13), "pending");
         var confirmed = await InsertAppointmentAsync(context, patient, doctor, Utc(2027, 1, 13, 13), "confirmed");
 
-        var result = await ListAsync(doctor, NoFilter with { Status = AppointmentStatus.Confirmed });
+        var result = await ListAsync(doctor, NoFilter with { Statuses = [AppointmentStatus.Confirmed] });
 
         result.Items.ShouldHaveSingleItem().AppointmentId.ShouldBe(confirmed);
         result.TotalCount.ShouldBe(1);
@@ -140,7 +140,7 @@ public sealed class DoctorScheduleReaderTests(PostgresFixture database) : Integr
         await InsertAppointmentAsync(context, luis, doctor, Utc(2027, 1, 13, 13), "confirmed");
 
         var result = await ListAsync(doctor, new DoctorScheduleFilter(
-            AppointmentStatus.Confirmed, new DateOnly(2027, 1, 11), new DateOnly(2027, 1, 17), "maria", DoctorScheduleSort.Ascending));
+            [AppointmentStatus.Confirmed], new DateOnly(2027, 1, 11), new DateOnly(2027, 1, 17), "maria", DoctorScheduleSort.Ascending));
 
         result.Items.ShouldHaveSingleItem().AppointmentId.ShouldBe(expected);
         result.TotalCount.ShouldBe(1);
@@ -195,7 +195,7 @@ public sealed class DoctorScheduleReaderTests(PostgresFixture database) : Integr
 
         var detail = await DetailAsync(doctor, id);
 
-        detail.ShouldBe(new DoctorAppointmentDetailDto(
+        detail.ShouldBe(new DoctorAppointmentDetailData(
             id, patient, "María Pérez", "8095550100", email, doctor.SpecialtyIds[0],
             await SpecialtyNameAsync(context, doctor.SpecialtyIds[0]), startsAt, startsAt.AddHours(AppointmentMother.DurationHours),
             new DateOnly(2027, 1, 12), new TimeOnly(9, 0), new TimeOnly(9 + AppointmentMother.DurationHours, 0),
@@ -203,18 +203,55 @@ public sealed class DoctorScheduleReaderTests(PostgresFixture database) : Integr
     }
 
     [Fact]
-    public async Task El_detalle_de_una_cita_de_otro_medico_o_que_ya_no_esta_activa_es_nulo()
+    public async Task El_detalle_de_una_cita_de_otro_medico_o_inexistente_es_nulo()
     {
         await using var context = CreateContext();
         var doctor = await DoctorPersistenceData.SeedAsync(context, associations: 1);
         var other = await DoctorPersistenceData.SeedAsync(context, associations: 1);
         var patient = await InsertPatientAsync(context, "Ana", "Pérez");
         var others = await InsertAppointmentAsync(context, patient, other, Utc(2027, 1, 12, 13), "pending");
-        var cancelled = await InsertAppointmentAsync(context, patient, doctor, Utc(2027, 1, 13, 13), "cancelled");
 
         (await DetailAsync(doctor, others)).ShouldBeNull();
-        (await DetailAsync(doctor, cancelled)).ShouldBeNull();
         (await DetailAsync(doctor, int.MaxValue)).ShouldBeNull();
+    }
+
+    // Antes el detalle solo existía para las citas activas; ahora se ve la cita propia en cualquier estado.
+    [Theory]
+    [InlineData("confirmed", AppointmentStatus.Confirmed)]
+    [InlineData("completed", AppointmentStatus.Completed)]
+    [InlineData("cancelled", AppointmentStatus.Cancelled)]
+    [InlineData("rejected", AppointmentStatus.Rejected)]
+    public async Task El_detalle_de_una_cita_propia_existe_en_cualquier_estado(string stored, AppointmentStatus expected)
+    {
+        await using var context = CreateContext();
+        var doctor = await DoctorPersistenceData.SeedAsync(context, associations: 1);
+        var patient = await InsertPatientAsync(context, "Ana", "Pérez");
+        var id = await InsertAppointmentAsync(context, patient, doctor, Utc(2027, 1, 13, 13), stored);
+
+        var detail = await DetailAsync(doctor, id);
+
+        detail.ShouldNotBeNull().Status.ShouldBe(expected);
+        detail.IsInProgress.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Sin_estados_la_lista_es_la_agenda_y_con_completada_incluye_las_atendidas()
+    {
+        await using var context = CreateContext();
+        var doctor = await DoctorPersistenceData.SeedAsync(context, associations: 1);
+        var patient = await InsertPatientAsync(context, "Ana", "Pérez");
+        var pending = await InsertAppointmentAsync(context, patient, doctor, Utc(2027, 1, 12, 13), "pending");
+        var confirmed = await InsertAppointmentAsync(context, patient, doctor, Utc(2027, 1, 13, 13), "confirmed");
+        var completed = await InsertAppointmentAsync(context, patient, doctor, Utc(2027, 1, 14, 13), "completed");
+        await InsertAppointmentAsync(context, patient, doctor, Utc(2027, 1, 15, 13), "cancelled");
+
+        var agenda = await ListAsync(doctor, NoFilter);
+        var attended = await ListAsync(doctor, NoFilter with { Statuses = [AppointmentStatus.Completed] });
+        var several = await ListAsync(doctor, NoFilter with { Statuses = [AppointmentStatus.Confirmed, AppointmentStatus.Completed] });
+
+        agenda.Items.Select(item => item.AppointmentId).ShouldBe([pending, confirmed]);
+        attended.Items.Select(item => item.AppointmentId).ShouldBe([completed]);
+        several.Items.Select(item => item.AppointmentId).ShouldBe([confirmed, completed]);
     }
 
     [Fact]
@@ -247,7 +284,7 @@ public sealed class DoctorScheduleReaderTests(PostgresFixture database) : Integr
             .ListAsync(doctor.DoctorId, filter, pageNumber, pageSize, CancellationToken.None);
     }
 
-    private async Task<DoctorAppointmentDetailDto?> DetailAsync(DoctorSeed doctor, int appointmentId)
+    private async Task<DoctorAppointmentDetailData?> DetailAsync(DoctorSeed doctor, int appointmentId)
     {
         await using var context = CreateContext();
         return await new DoctorScheduleReader(context, Options.Create(new SchedulingOptions { TimeZone = TimeZone }))
@@ -279,8 +316,17 @@ public sealed class DoctorScheduleReaderTests(PostgresFixture database) : Integr
             """);
 
         return await TestDataSeeder.InsertAppointmentInStatusAsync(
-            context, patientId, doctor.DoctorId, doctor.SpecialtyIds[0], startsAtUtc, AppointmentMother.DurationHours, status);
+            context, patientId, doctor.DoctorId, doctor.SpecialtyIds[0], startsAtUtc, AppointmentMother.DurationHours, status,
+            StatusReasonFor(status));
     }
+
+    // ck_appointment_rejected_reason exige un motivo no vacío al rechazar; al cancelar la base no lo exige, pero el dominio sí lo guarda.
+    private static string? StatusReasonFor(string status) => status switch
+    {
+        "rejected" => "Rechazada por el médico",
+        "cancelled" => "Cancelada antes",
+        _ => null
+    };
 
     private static Task<string> SpecialtyNameAsync(AppDbContext context, int specialtyId) =>
         context.Specialties.Where(specialty => specialty.Id == specialtyId).Select(specialty => specialty.Name).SingleAsync();

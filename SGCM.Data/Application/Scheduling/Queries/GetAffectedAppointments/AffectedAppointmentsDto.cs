@@ -6,9 +6,11 @@ namespace SGCM.Data.Application.Scheduling.Queries.GetAffectedAppointments;
 /// <param name="IsShortNotice">Si alguna empieza pronto y el motivo debe ser extendido; es la advertencia.</param>
 /// <param name="ShortNoticeThresholdHours">Horas del umbral de cancelación tardía.</param>
 /// <param name="MinimumShortNoticeWords">Palabras mínimas del motivo extendido.</param>
+/// <param name="Appointments">Las citas que se cancelarían, ordenadas por inicio; <paramref name="Count"/> es su cantidad.</param>
 public sealed record AffectedAppointmentsDto(
     int Count,
     bool IsReasonRequired,
     bool IsShortNotice,
     int ShortNoticeThresholdHours,
-    int MinimumShortNoticeWords);
+    int MinimumShortNoticeWords,
+    IReadOnlyList<AffectedAppointmentDto> Appointments);

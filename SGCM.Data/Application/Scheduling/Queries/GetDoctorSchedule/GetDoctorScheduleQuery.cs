@@ -5,11 +5,12 @@ using SGCM.Data.Domain.Scheduling.Appointments;
 namespace SGCM.Data.Application.Scheduling.Queries.GetDoctorSchedule;
 
 /// <summary>
-/// Agenda paginada del médico autenticado: sus citas pendientes y confirmadas, con filtros combinables por estado,
-/// rango de fechas locales y nombre del paciente, ordenadas por fecha en el sentido pedido.
+/// Agenda paginada del médico autenticado, con filtros combinables por estado, rango de fechas locales y nombre del
+/// paciente, ordenadas por fecha en el sentido pedido. Sin estados muestra sus citas pendientes y confirmadas, que es
+/// la agenda; con estados muestra los pedidos, que pueden ser pendientes, confirmados o completados.
 /// </summary>
 public sealed record GetDoctorScheduleQuery(
-    AppointmentStatus? Status = null,
+    IReadOnlyList<AppointmentStatus>? Statuses = null,
     DateOnly? From = null,
     DateOnly? To = null,
     string? PatientName = null,
