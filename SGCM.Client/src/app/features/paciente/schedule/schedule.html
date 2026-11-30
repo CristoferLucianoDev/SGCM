@@ -1,5 +1,9 @@
 <div class="page-head"><div><h1>Agendar cita</h1></div></div>
 
+@if (bookingNote(); as note) {
+  <p class="notice booking-note">{{ note }}</p>
+}
+
 <ol class="stepper">
   @for (item of steps; track item.step) {
     <li [class.done]="item.step < step()">

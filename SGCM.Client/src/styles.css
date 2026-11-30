@@ -60,6 +60,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .input { width: 100%; min-height: 42px; padding: .5rem .75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); }
 .input[disabled] { background: #F1F4F3; color: var(--ink-soft); }
 .input.is-invalid { border-color: var(--st-canc-bd); }
+/* Selectores: mismo aspecto en toda la app, con flecha propia. Sin la apariencia nativa, el navegador no dibuja su
+   borde azul junto a la flecha y el foco se ve solo como el anillo general de :focus-visible. */
+select.input { appearance: none; -webkit-appearance: none; padding-right: 2.4rem; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%234A5A56' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .85rem center; background-size: 12px 8px; }
+select.input[disabled] { cursor: not-allowed; }
+select.input:focus, input.input:focus { border-color: var(--line); }
+select.input:focus-visible, input.input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--r-sm); }
+select.input.is-invalid:focus, input.input.is-invalid:focus { border-color: var(--st-canc-bd); }
 textarea.input { min-height: 110px; resize: vertical; }
 /* Áreas de texto. Basado en Uiverse.io (catraco), licencia MIT, convertido de Tailwind. */
 textarea.input { background: #F3F6F5; border: 1px solid #E3E8E6; border-radius: 8px; padding: .65rem .8rem; color: var(--ink); line-height: 1.5; transition: border-color .3s, background-color .3s; }

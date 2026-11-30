@@ -19,8 +19,12 @@ internal sealed class GetAffectedAppointmentsQueryHandler(
     IActiveDoctorReader doctorReader,
     IDoctorAvailabilityRepository availabilityRepository,
     IAffectedAppointmentsPolicy policy,
+    IAppointmentPatientNameReader patientNames,
     IValidator<GetAffectedAppointmentsQuery> validator) : IQueryHandler<GetAffectedAppointmentsQuery, AffectedAppointmentsDto>
 {
+    // Una cita sin paciente no puede darse por la clave foránea; el texto evita dejar el nombre vacío si pasara.
+    private const string UnknownPatientName = "Paciente sin nombre";
+
     public async Task<Result<AffectedAppointmentsDto>> HandleAsync(
         GetAffectedAppointmentsQuery query, CancellationToken cancellationToken)
     {
@@ -43,13 +47,23 @@ internal sealed class GetAffectedAppointmentsQueryHandler(
         if (removed.IsFailure) return removed.Error;
 
         var affected = await policy.EvaluateAsync(doctorId.Value, removed.Value, cancellationToken);
+        var names = await patientNames.GetPatientNamesAsync(
+            affected.Appointments.Select(appointment => appointment.AppointmentId).ToArray(), cancellationToken);
+        var appointments = affected.Appointments
+            .Select(appointment => new AffectedAppointmentDto(
+                appointment.AppointmentId,
+                names.GetValueOrDefault(appointment.AppointmentId, UnknownPatientName),
+                appointment.Range.Start,
+                appointment.Range.End))
+            .ToList();
 
         return new AffectedAppointmentsDto(
             affected.Appointments.Count,
             affected.IsReasonRequired,
             affected.IsShortNotice,
             affected.ShortNotice.ThresholdHours,
-            affected.ShortNotice.MinimumWords);
+            affected.ShortNotice.MinimumWords,
+            appointments);
     }
 
     private static Result<IReadOnlyCollection<TimeRange>> RemovedRanges(DoctorAvailability block, GetAffectedAppointmentsQuery query)

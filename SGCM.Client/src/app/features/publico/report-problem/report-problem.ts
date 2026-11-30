@@ -1,13 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { environment } from '../../../../environments/environment';
 import { ToastService } from '../../../core/ui/toast.service';
 import { LoadingButton } from '../../../shared/loading-button/loading-button';
 import { PublicHeader } from '../../../shared/public-header/public-header';
 import { SiteFooter } from '../../../shared/site-footer/site-footer';
 
-/** FormSubmit reenvía el formulario al correo indicado; no hace falta backend propio. */
-const REPORT_ENDPOINT = 'https://formsubmit.co/ajax/ce.luciano03@gmail.com';
+/** FormSubmit reenvía el formulario al correo asociado; no hace falta backend propio. */
+const REPORT_ENDPOINT = environment.reportProblemEndpoint;
 const NAME_MAX_LENGTH = 100;
 const EMAIL_MAX_LENGTH = 150;
 const DESCRIPTION_MAX_LENGTH = 2000;

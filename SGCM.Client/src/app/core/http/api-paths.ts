@@ -92,6 +92,24 @@ export const DOCTOR_API = {
   reminderPreview: (id: number): string => `/api/doctors/me/appointments/${id}/reminders/preview`,
   reminders: (id: number): string => `/api/doctors/me/appointments/${id}/reminders`,
   reminderTemplates: '/api/doctors/me/reminder-templates',
+  reminderTemplate: (id: number): string => `/api/doctors/me/reminder-templates/${id}`,
+  reminderTemplateDeactivate: (id: number): string => `/api/doctors/me/reminder-templates/${id}/deactivate`,
+  reminderPlaceholders: '/api/doctors/me/reminder-templates/placeholders',
+  availabilitySeries: '/api/doctors/me/availability-series',
+  availabilitySeriesById: (id: number): string => `/api/doctors/me/availability-series/${id}`,
+  availabilityBlocks: '/api/doctors/me/availability-blocks',
+  availabilityBlock: (id: number): string => `/api/doctors/me/availability-blocks/${id}`,
+  availabilityBlockAffected: (id: number): string => `/api/doctors/me/availability-blocks/${id}/affected-appointments`,
+  availabilityBlockClose: (id: number): string => `/api/doctors/me/availability-blocks/${id}/close`,
+  appointmentReports: '/api/doctors/me/appointment-reports',
+  appointmentReportsExport: '/api/doctors/me/appointment-reports/export',
+  specialties: '/api/doctors/me/specialties',
+  specialty: (specialtyId: number): string => `/api/doctors/me/specialties/${specialtyId}`,
   availableSlots: '/api/doctors/me/available-slots',
   patientMedicalHistory: (patientId: number): string => `/api/doctors/me/patients/${patientId}/medical-history`,
+} as const;
+
+/** Reglas de la agenda tomadas de la configuración del servidor (público). */
+export const SCHEDULING_API = {
+  rules: '/api/scheduling/rules',
 } as const;

@@ -18,7 +18,11 @@ internal sealed class ReminderComposer(ITemplateRenderer renderer)
         var values = AppointmentTemplateValues.From(appointment);
 
         return new ComposedReminder(
-            renderer.Render(template.Subject, values, htmlEncode: false),
+            renderer.Render(template.Subject, SingleLineValues(values), htmlEncode: false),
             renderer.Render(template.BodyTemplate, values, htmlEncode: false));
     }
+
+    // El asunto es un encabezado de una sola línea; el cuerpo conserva los saltos porque se codifica al enviarse.
+    private static IReadOnlyDictionary<string, string> SingleLineValues(IReadOnlyDictionary<string, string> values) =>
+        values.ToDictionary(pair => pair.Key, pair => SubjectText.RemoveControlCharacters(pair.Value));
 }

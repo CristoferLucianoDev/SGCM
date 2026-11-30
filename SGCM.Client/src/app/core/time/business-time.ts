@@ -18,6 +18,11 @@ const timeFormat = new Intl.DateTimeFormat(LOCALE, {
 });
 const NOON_UTC_HOURS = 12;
 
+/** Un día `yyyy-MM-dd` como instante al mediodía UTC, que cae el mismo día en la zona del negocio. */
+export function dayInstant(dateKey: string): string {
+  return `${dateKey}T12:00:00Z`;
+}
+
 /** Fecha del negocio (`yyyy-MM-dd`) en la que cae un instante. */
 export function businessDate(instant: Date | string): string {
   return dateKeyFormat.format(new Date(instant));
@@ -41,6 +46,15 @@ export function formatShortDate(instant: Date | string): string {
 /** Hora del negocio de 24 horas, por ejemplo `9:00` o `14:00`. */
 export function formatTime(instant: Date | string): string {
   return timeFormat.format(new Date(instant));
+}
+
+const hourFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: BUSINESS_TIME_ZONE, hourCycle: 'h23', hour: '2-digit',
+});
+
+/** Hora del día (0 a 23) del negocio en la que cae un instante, para preseleccionar horas en punto. */
+export function businessHourOf(instant: Date | string): number {
+  return Number(hourFormat.format(new Date(instant)));
 }
 
 /** Ejemplo: `9:00 a 11:00`. */

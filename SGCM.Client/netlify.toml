@@ -3,6 +3,11 @@
   command = "npm ci && npm run build"
   publish = "dist/sgcm-client/browser"
 
+[build.environment]
+  # Misma versión de Node que usa el job "Cliente web" del CI (.github/workflows/ci.yml), para que el sitio se
+  # compile en Netlify con el mismo entorno con el que se prueba.
+  NODE_VERSION = "24"
+
 # El proxy de la API va primero: Netlify aplica la primera regla que coincide, y la de la SPA
 # capturaría /api/* si estuviera antes.
 [[redirects]]

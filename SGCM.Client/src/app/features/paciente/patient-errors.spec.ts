@@ -103,9 +103,11 @@ describe('toTimelineEntry', () => {
       previousVersions: [{ id: 1, diagnosis: 'Presión elevada', treatment: 'Dieta', notes: null, createdAt: '2026-12-04T15:30:00Z' }],
     });
 
-    expect(entry.record?.previousVersions).toEqual([
-      { when: '4 dic 2026, 11:30', diagnosis: 'Presión elevada', treatment: 'Dieta', notes: 'Sin dato.' },
-    ]);
+    const [version] = entry.record?.previousVersions ?? [];
+    expect(entry.record?.previousVersions).toHaveLength(1);
+    expect(version).toMatchObject({ diagnosis: 'Presión elevada', treatment: 'Dieta', notes: 'Sin dato.' });
+    // Según la versión de ICU del entorno, el mes puede salir como "4 dic 2026" o "4 dic de 2026".
+    expect(version.when).toMatch(/^4 dic (de )?2026, 11:30$/);
   });
 
   it('una consulta sin registro clínico queda sin registro', () => {

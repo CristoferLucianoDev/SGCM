@@ -5,17 +5,17 @@
     <div class="hero-copy">
       <h1>Agenda tu consulta con el especialista que necesitas, sin llamar a la clínica.</h1>
       <p>Busca médicos por especialidad o por zona, revisa su perfil y reserva cuando inicies sesión.</p>
-      <form class="panel search" (submit)="$event.preventDefault(); search()">
+      <form class="panel search" (submit)="$event.preventDefault()">
         <div class="field full">
           <label for="q-nombre">Nombre del médico</label>
-          <input class="input" id="q-nombre" name="nombre" placeholder="Ej. Laura Méndez" autocomplete="off" [value]="draftName()" (input)="onNameInput($event)">
+          <input class="input" id="q-nombre" name="nombre" placeholder="Ej. Laura Méndez" autocomplete="off" [value]="nombre() ?? ''" (input)="autoFilters.onSearchInput($event)">
         </div>
         <div class="field full">
           <label for="q-esp">Especialidad</label>
-          <select class="input" id="q-esp" name="especialidad" (change)="onSpecialtyChange($event)">
-            <option value="" [selected]="draftSpecialty() === null">Todas las especialidades</option>
+          <select class="input" id="q-esp" name="especialidad" (change)="autoFilters.select('especialidad', $event)">
+            <option value="" [selected]="filters().specialtyId === null">Todas las especialidades</option>
             @for (item of specialtyOptions(); track item.id) {
-              <option [value]="item.id" [selected]="item.id === draftSpecialty()">{{ item.name }}</option>
+              <option [value]="item.id" [selected]="item.id === filters().specialtyId">{{ item.name }}</option>
             }
           </select>
           @if (specialties.error()) {
@@ -25,9 +25,9 @@
         <div class="field">
           <label for="q-prov">Provincia</label>
           <select class="input" id="q-prov" name="provincia" (change)="onProvinceChange($event)">
-            <option value="" [selected]="draftProvince() === null">Cualquiera</option>
+            <option value="" [selected]="filters().provinceId === null">Cualquiera</option>
             @for (item of provinceOptions(); track item.id) {
-              <option [value]="item.id" [selected]="item.id === draftProvince()">{{ item.name }}</option>
+              <option [value]="item.id" [selected]="item.id === filters().provinceId">{{ item.name }}</option>
             }
           </select>
           @if (provinces.error()) {
@@ -36,17 +36,17 @@
         </div>
         <div class="field">
           <label for="q-mun">Municipio</label>
-          <select class="input" id="q-mun" name="municipio" [disabled]="draftProvince() === null" (change)="onMunicipalityChange($event)">
-            <option value="" [selected]="draftMunicipality() === null">Cualquiera</option>
+          <select class="input" id="q-mun" name="municipio" [disabled]="filters().provinceId === null" (change)="autoFilters.select('municipio', $event)">
+            <option value="" [selected]="filters().municipalityId === null">Cualquiera</option>
             @for (item of municipalityOptions(); track item.id) {
-              <option [value]="item.id" [selected]="item.id === draftMunicipality()">{{ item.name }}</option>
+              <option [value]="item.id" [selected]="item.id === filters().municipalityId">{{ item.name }}</option>
             }
           </select>
           @if (municipalities.error()) {
             <span class="error" role="alert">No pudimos cargar los municipios. <button class="link-btn" type="button" (click)="municipalities.reload()">Reintentar</button></span>
           }
         </div>
-        <button class="btn" type="submit">Buscar médicos</button>
+        <app-clear-filters [filters]="autoFilters" />
       </form>
     </div>
 
@@ -69,8 +69,8 @@
         @if (page.totalCount === 0) {
           <div class="state">
             <p>No encontramos médicos con esos filtros.</p>
-            @if (hasFilters()) {
-              <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">Limpiar filtros</button>
+            @if (autoFilters.active()) {
+              <button class="btn btn-ghost btn-sm" type="button" (click)="autoFilters.clear()">Limpiar filtros</button>
             }
           </div>
         } @else {

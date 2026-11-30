@@ -86,3 +86,32 @@ jobs:
         with:
           name: TestResults
           path: TestResults
+
+  client-web:
+    name: Cliente web
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: SGCM.Client
+
+    steps:
+      - name: Obtener codigo
+        uses: actions/checkout@v4
+
+      # Angular 22 exige Node ^22.22.3 || ^24.15.0 || >=26 (campo engines de package.json); se usa la LTS 24.
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: SGCM.Client/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Compilar cliente
+        run: npm run build
+
+      - name: Ejecutar pruebas unitarias
+        run: npm test -- --no-watch

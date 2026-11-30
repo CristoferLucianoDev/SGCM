@@ -8,7 +8,7 @@
 .modal.is-primary .modal-icon { --tone: var(--pine); --tone-bg: var(--pine-wash); }
 h2 { font-size: 1.3rem; font-weight: 700; margin-top: 1rem; }
 .modal-text { font-size: .92rem; color: var(--ink-soft); margin-top: .5rem; padding: 0 .25rem; line-height: 1.5; }
-.modal-data { margin: 1rem 0 0; width: 100%; display: grid; grid-template-columns: auto 1fr; gap: .45rem 1rem; text-align: left; background: var(--paper); border-radius: var(--r-sm); padding: .9rem 1rem; }
+.modal-data { margin: 1rem 0 0; width: 100%; display: grid; grid-template-columns: auto 1fr; gap: .45rem 1rem; text-align: left; background: var(--paper); border-radius: var(--r-sm); padding: .9rem 1rem; max-height: 40vh; overflow-y: auto; }
 .modal-data dt { color: var(--ink-soft); font-size: .88rem; }
 .modal-data dd { margin: 0; font-weight: 700; }
 .modal-reason { width: 100%; text-align: left; margin-top: 1rem; }

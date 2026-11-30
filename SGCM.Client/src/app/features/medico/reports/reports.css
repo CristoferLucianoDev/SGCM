@@ -1,0 +1,3 @@
+.totals { list-style: none; margin: 0; padding: .8rem 1.1rem; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; border-bottom: 1px solid var(--line-soft); }
+.totals li { display: flex; align-items: center; gap: .4rem; }
+.totals .num { font-variant-numeric: tabular-nums; font-weight: 700; }

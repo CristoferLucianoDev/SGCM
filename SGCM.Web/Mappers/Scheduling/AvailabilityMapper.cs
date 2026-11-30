@@ -5,6 +5,7 @@ using SGCM.Data.Application.Scheduling.Commands.RescheduleAvailabilityBlock;
 using SGCM.Data.Application.Scheduling.Commands.UpdateAvailabilitySeries;
 using SGCM.Data.Application.Scheduling.Queries.GetAvailabilityBlocks;
 using SGCM.Data.Application.Scheduling.Queries.GetAffectedAppointments;
+using SGCM.Data.Application.Scheduling.Queries.ListAvailabilitySeries;
 using SGCM.Web.Contracts.Scheduling;
 
 namespace SGCM.Web.Mappers.Scheduling;
@@ -19,7 +20,11 @@ public static class AvailabilityMapper
 
     public static AffectedAppointmentsResponse ToResponse(this AffectedAppointmentsDto affected) =>
         new(affected.Count, affected.IsReasonRequired, affected.IsShortNotice,
-            affected.ShortNoticeThresholdHours, affected.MinimumShortNoticeWords);
+            affected.ShortNoticeThresholdHours, affected.MinimumShortNoticeWords,
+            affected.Appointments
+                .Select(appointment => new AffectedAppointmentResponse(
+                    appointment.AppointmentId, appointment.PatientName, appointment.StartsAt, appointment.EndsAt))
+                .ToArray());
 
     public static CloseAvailabilityBlockCommand ToCommand(this CloseAvailabilityBlockRequest request, int blockId) =>
         new(blockId, request.Reason);
@@ -38,6 +43,16 @@ public static class AvailabilityMapper
 
     public static UpdateAvailabilitySeriesResponse ToResponse(this UpdatedAvailabilitySeriesDto updated) =>
         new(updated.EffectiveFrom, updated.CancelledAppointments);
+
+    public static AvailabilitySeriesListResponse ToResponse(this IReadOnlyList<AvailabilitySeriesDto> series)
+    {
+        ArgumentNullException.ThrowIfNull(series);
+
+        return new AvailabilitySeriesListResponse(series
+            .Select(item => new AvailabilitySeriesResponse(
+                item.Id, item.DaysOfWeek, item.StartTime, item.EndTime, item.StartDate, item.EndDate, item.IsActive))
+            .ToArray());
+    }
 
     public static AvailabilityBlocksResponse ToResponse(this IReadOnlyList<AvailabilityBlockDto> blocks)
     {

@@ -1,61 +1,104 @@
 <div class="page-head"><div><h1>Mi perfil</h1></div></div>
 
-<div class="two-col">
-  <form class="panel pad form-grid" (submit)="save($event)">
-    <div class="field"><label for="mp-n">Nombre</label><input class="input" id="mp-n" [value]="profile.firstName" disabled></div>
-    <div class="field"><label for="mp-a">Apellido</label><input class="input" id="mp-a" [value]="profile.lastName" disabled></div>
-    <div class="field"><label for="mp-l">Licencia</label><input class="input" id="mp-l" [value]="profile.license" disabled></div>
-    <div class="field">
-      <label for="mp-t">Teléfono</label>
-      <input class="input" id="mp-t" type="tel" [value]="profile.phone" aria-describedby="mp-t-hint">
-      <span class="hint" id="mp-t-hint">No se muestra a los pacientes</span>
-    </div>
-    <div class="field">
-      <label for="mp-p">Provincia</label>
-      <select class="input" id="mp-p">@for (name of provinces; track name) { <option [selected]="name === profile.province">{{ name }}</option> }</select>
-    </div>
-    <div class="field">
-      <label for="mp-m">Municipio</label>
-      <select class="input" id="mp-m" aria-describedby="mp-m-hint">@for (name of municipalities; track name) { <option>{{ name }}</option> }</select>
-      <span class="hint" id="mp-m-hint">Solo los de la provincia elegida</span>
-    </div>
-    <div class="field full"><label for="mp-d">Dirección</label><input class="input" id="mp-d" [value]="profile.address"></div>
-    <div class="field"><label for="mp-f">Tarifa de consulta (RD$)</label><input class="input" id="mp-f" type="number" min="0" [value]="profile.fee"></div>
-    <div class="field"><label for="mp-y">Años de experiencia</label><input class="input" id="mp-y" type="number" min="0" [value]="profile.experience"></div>
-    <div class="field full"><label for="mp-b">Biografía</label><textarea class="input" id="mp-b" [value]="profile.bio"></textarea></div>
-    <div class="full row">
-      <button class="btn" type="submit">Guardar cambios</button>
-      <a class="btn btn-ghost" routerLink="/cambiar-clave">Cambiar contraseña</a>
-    </div>
-  </form>
+@if (loadProblem(); as message) {
+  <div class="panel pad state" role="alert">
+    <p>{{ message }}</p>
+    <button class="btn btn-sm" type="button" (click)="profileResource.reload()">Reintentar</button>
+  </div>
+} @else if (loading() && !profile()) {
+  <div class="panel pad" aria-busy="true"><p class="muted">Cargando tu perfil…</p></div>
+} @else if (profile(); as saved) {
+  <div class="two-col">
+    <form class="panel pad form-grid" [formGroup]="form" (submit)="save($event)" novalidate>
+      @if (topError(); as message) {
+        <div class="notice notice-error full" role="alert">{{ message }}</div>
+      }
+      <div class="field"><label for="mp-n">Nombre</label><input class="input" id="mp-n" [value]="saved.firstName" disabled></div>
+      <div class="field"><label for="mp-a">Apellido</label><input class="input" id="mp-a" [value]="saved.lastName" disabled></div>
+      <div class="field"><label for="mp-l">Licencia</label><input class="input" id="mp-l" [value]="saved.licenseNumber" disabled></div>
+      <div class="field"><label for="mp-e">Correo</label><input class="input" id="mp-e" type="email" [value]="saved.email" disabled></div>
+      <div class="field">
+        <label for="mp-t">Teléfono</label>
+        <input class="input" id="mp-t" type="tel" formControlName="phoneNumber" autocomplete="tel" [class.is-invalid]="err('phoneNumber')" [attr.aria-invalid]="err('phoneNumber') ? 'true' : null" [attr.aria-describedby]="err('phoneNumber') ? 'mp-t-err' : 'mp-t-hint'">
+        <span class="hint" id="mp-t-hint">No se muestra a los pacientes</span>
+        @if (err('phoneNumber'); as message) { <span class="error" id="mp-t-err" role="alert">{{ message }}</span> }
+      </div>
+      <div class="field">
+        <label for="mp-p">Provincia</label>
+        <select class="input" id="mp-p" formControlName="provinceId" [class.is-invalid]="err('provinceId')" [attr.aria-invalid]="err('provinceId') ? 'true' : null" [attr.aria-describedby]="err('provinceId') ? 'mp-p-err' : null">
+          <option value="">Elige la provincia</option>
+          @for (item of provinceOptions(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+        </select>
+        @if (err('provinceId'); as message) { <span class="error" id="mp-p-err" role="alert">{{ message }}</span> }
+      </div>
+      <div class="field">
+        <label for="mp-m">Municipio</label>
+        <select class="input" id="mp-m" formControlName="municipalityId" [class.is-invalid]="err('municipalityId')" [attr.aria-invalid]="err('municipalityId') ? 'true' : null" [attr.aria-describedby]="err('municipalityId') ? 'mp-m-err' : 'mp-m-hint'">
+          <option value="">Elige el municipio</option>
+          @for (item of municipalityOptions(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+        </select>
+        <span class="hint" id="mp-m-hint">Solo los de la provincia elegida</span>
+        @if (err('municipalityId'); as message) { <span class="error" id="mp-m-err" role="alert">{{ message }}</span> }
+      </div>
+      <div class="field full">
+        <label for="mp-d">Dirección</label>
+        <input class="input" id="mp-d" formControlName="addressLine" autocomplete="street-address" [class.is-invalid]="err('addressLine')" [attr.aria-invalid]="err('addressLine') ? 'true' : null" [attr.aria-describedby]="err('addressLine') ? 'mp-d-err' : null">
+        @if (err('addressLine'); as message) { <span class="error" id="mp-d-err" role="alert">{{ message }}</span> }
+      </div>
+      <div class="field">
+        <label for="mp-f">Tarifa de consulta (RD$)</label>
+        <input class="input" id="mp-f" inputmode="decimal" formControlName="consultationFee" [class.is-invalid]="err('consultationFee')" [attr.aria-invalid]="err('consultationFee') ? 'true' : null" [attr.aria-describedby]="err('consultationFee') ? 'mp-f-err' : null">
+        @if (err('consultationFee'); as message) { <span class="error" id="mp-f-err" role="alert">{{ message }}</span> }
+      </div>
+      <div class="field">
+        <label for="mp-y">Años de experiencia</label>
+        <input class="input" id="mp-y" inputmode="numeric" formControlName="yearsOfExperience" [class.is-invalid]="err('yearsOfExperience')" [attr.aria-invalid]="err('yearsOfExperience') ? 'true' : null" [attr.aria-describedby]="err('yearsOfExperience') ? 'mp-y-err' : null">
+        @if (err('yearsOfExperience'); as message) { <span class="error" id="mp-y-err" role="alert">{{ message }}</span> }
+      </div>
+      <div class="field full">
+        <label for="mp-b">Biografía</label>
+        <textarea class="input" id="mp-b" formControlName="biography" [class.is-invalid]="err('biography')" [attr.aria-invalid]="err('biography') ? 'true' : null" [attr.aria-describedby]="err('biography') ? 'mp-b-err' : null"></textarea>
+        @if (err('biography'); as message) { <span class="error" id="mp-b-err" role="alert">{{ message }}</span> }
+      </div>
+      <div class="full row">
+        <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Guardando">Guardar cambios</button>
+        <a class="btn btn-ghost" routerLink="/cambiar-clave">Cambiar contraseña</a>
+      </div>
+    </form>
 
-  <aside class="stack">
-    <section class="panel">
-      <div class="panel-head"><h2 class="h3">Mis especialidades</h2></div>
-      @if (loading()) {
-        <app-skeleton-rows [count]="2" [avatar]="false" />
-      } @else {
+    <aside class="stack">
+      <section class="panel" aria-labelledby="mp-esp-titulo">
+        <div class="panel-head"><h2 class="h3" id="mp-esp-titulo">Mis especialidades</h2></div>
         <ul class="catalog">
-          @for (name of ownSpecialties; track name) {
-            <li><span>{{ name }}</span><button class="btn btn-danger btn-sm" type="button" (click)="removeSpecialty(name)">Quitar</button></li>
+          @for (item of saved.specialties; track item.id) {
+            <li>
+              <span>{{ item.name }}@if (!item.isActive) { <span class="badge st-completada">Inactiva</span> }</span>
+              <button class="btn btn-danger btn-sm" type="button" (click)="removeSpecialty(item.id, item.name)">Quitar<span class="sr"> {{ item.name }}</span></button>
+            </li>
           }
         </ul>
-      }
-      <div class="pad add-specialty">
-        <label class="small" for="mp-add"><strong>Agregar especialidad</strong></label>
-        <div class="row">
-          <select class="input" id="mp-add" style="flex: 1">@for (name of addable; track name) { <option>{{ name }}</option> }</select>
-          <button class="btn btn-sm" type="button" (click)="addSpecialty()">Agregar</button>
+        <div class="pad add-specialty">
+          <label class="small" for="mp-add"><strong>Agregar especialidad</strong></label>
+          <div class="row">
+            <select class="input grow" id="mp-add" [value]="selectedSpecialty()" [attr.aria-invalid]="specialtyError() ? 'true' : null" [attr.aria-describedby]="specialtyError() ? 'mp-add-err' : 'mp-add-hint'" (change)="onSpecialtyChange($event)">
+              <option value="">Elige una especialidad</option>
+              @for (item of addable(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+            </select>
+            <button appLoadingButton class="btn btn-sm" type="button" [loading]="adding()" loadingLabel="Agregando" (click)="addSpecialty()">Agregar</button>
+          </div>
+          <p class="small muted" id="mp-add-hint">Debes tener al menos una.</p>
+          @if (specialtyError(); as message) { <span class="error" id="mp-add-err" role="alert">{{ message }}</span> }
         </div>
-        <p class="small muted">Debes tener al menos una.</p>
-      </div>
-    </section>
-    <section class="panel summary">
-      <h2 class="h3">Así te ven los pacientes</h2>
-      <div class="row" style="gap: .8rem; align-items: flex-start">
-        <div class="avatar" aria-hidden="true">{{ card.initials }}</div>
-        <div><strong>{{ card.name }}</strong><div class="small muted">{{ card.summary }}</div></div>
-      </div>
-    </section>
-  </aside>
-</div>
+      </section>
+      @if (card(); as preview) {
+        <section class="panel summary" aria-labelledby="mp-vista-titulo">
+          <h2 class="h3" id="mp-vista-titulo">Así te ven los pacientes</h2>
+          <div class="row" style="gap: .8rem; align-items: flex-start">
+            <div class="avatar" aria-hidden="true">{{ preview.initials }}</div>
+            <div><strong>{{ preview.name }}</strong><div class="small muted">{{ preview.summary }}</div></div>
+          </div>
+        </section>
+      }
+    </aside>
+  </div>
+}

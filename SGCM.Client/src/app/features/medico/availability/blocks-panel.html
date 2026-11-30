@@ -1,0 +1,98 @@
+<section class="panel" aria-labelledby="blocks-title">
+  <div class="panel-head">
+    <h2 class="h3" id="blocks-title">Bloques de disponibilidad</h2>
+    <button class="btn btn-ghost btn-sm" type="button" [disabled]="formState() !== null" (click)="openCreate()">
+      <svg width="16" height="16" aria-hidden="true"><use href="#i-plus" /></svg>Bloque suelto
+    </button>
+  </div>
+
+  @if (formState(); as state) {
+    <form class="pad block-form" [formGroup]="form" (submit)="submit($event)" novalidate aria-labelledby="block-form-title">
+      <h3 id="block-form-title" tabindex="-1" #formHeading>{{ state.kind === 'create' ? 'Nuevo bloque suelto' : 'Mover bloque' }}</h3>
+      @if (topError(); as message) {
+        <div class="notice notice-error" role="alert">{{ message }}</div>
+      }
+      <div class="form-grid">
+        <div class="field full">
+          <label for="bk-date">Fecha</label>
+          <input class="input" type="date" id="bk-date" formControlName="date" [class.is-invalid]="err('date')" [attr.aria-invalid]="err('date') ? 'true' : null" [attr.aria-describedby]="err('date') ? 'bk-date-err' : null">
+          @if (err('date'); as message) { <span class="error" id="bk-date-err" role="alert">{{ message }}</span> }
+        </div>
+        <div class="field">
+          <label for="bk-start">Hora de inicio</label>
+          <select class="input" id="bk-start" formControlName="startHour" [class.is-invalid]="err('startHour')" [attr.aria-invalid]="err('startHour') ? 'true' : null" [attr.aria-describedby]="err('startHour') ? 'bk-start-err' : null">
+            <option value="">Elige una hora</option>
+            @for (hour of hours; track hour.value) { <option [value]="hour.value">{{ hour.label }}</option> }
+          </select>
+          @if (err('startHour'); as message) { <span class="error" id="bk-start-err" role="alert">{{ message }}</span> }
+        </div>
+        <div class="field">
+          <label for="bk-end">Hora de fin</label>
+          <select class="input" id="bk-end" formControlName="endHour" [class.is-invalid]="err('endHour')" [attr.aria-invalid]="err('endHour') ? 'true' : null" [attr.aria-describedby]="err('endHour') ? 'bk-end-err' : null">
+            <option value="">Elige una hora</option>
+            @for (hour of hours; track hour.value) { <option [value]="hour.value">{{ hour.label }}</option> }
+          </select>
+          @if (err('endHour'); as message) { <span class="error" id="bk-end-err" role="alert">{{ message }}</span> }
+        </div>
+        @if (durationNote(); as note) { <p class="hint full">{{ note }}</p> }
+      </div>
+      <div class="row">
+        <button appLoadingButton class="btn" type="submit" [loading]="saving()" [loadingLabel]="state.kind === 'create' ? 'Creando' : 'Revisando'">{{ state.kind === 'create' ? 'Crear bloque' : 'Continuar' }}</button>
+        <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="cancelForm()">Cancelar</button>
+      </div>
+    </form>
+  }
+
+  <div class="week-bar">
+    <div class="row">
+      <button type="button" class="icon-btn" [attr.aria-label]="narrow() ? 'Día anterior' : 'Semana anterior'" (click)="navigate(-1)"><svg aria-hidden="true"><use href="#i-left" /></svg></button>
+      <button type="button" class="icon-btn" [attr.aria-label]="narrow() ? 'Día siguiente' : 'Semana siguiente'" (click)="navigate(1)"><svg aria-hidden="true"><use href="#i-right" /></svg></button>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="navigate(0)">Hoy</button>
+    </div>
+    <span class="range" aria-live="polite">{{ rangeLabel() }}</span>
+  </div>
+
+  @if (problem(); as issue) {
+    <div class="state" role="alert">
+      <p>{{ issue.message }}</p>
+      @if (issue.retry) { <button class="btn btn-sm" type="button" (click)="resource.reload()">Reintentar</button> }
+    </div>
+  } @else {
+    <div class="table-wrap table-cards">
+      <table>
+        <caption class="sr">Bloques de {{ rangeLabel() }}</caption>
+        <thead><tr><th>Fecha</th><th>Horario</th><th>Estado</th><th><span class="sr">Acciones</span></th></tr></thead>
+        @if (initialLoading() || !loaded()) {
+          <tbody appSkeletonTable [columns]="4" [rows]="5"></tbody>
+        } @else {
+          <tbody>
+            @for (row of rows(); track $index) {
+              <tr>
+                <td data-label="Fecha">{{ row.label }}@if (row.today) { <span class="day-tag">Hoy</span> }</td>
+                @if (row.block; as block) {
+                  <td class="num" data-label="Horario">{{ timeOf(block) }}</td>
+                  <td data-label="Estado">
+                    <span class="badge" [class]="block.isAvailable ? 'st-confirmada' : 'st-completada'">{{ block.isAvailable ? 'Abierto' : 'Cerrado' }}</span>
+                    @if (block.isModified) { <span class="edited">Editado</span> }
+                  </td>
+                  <td class="actions">
+                    @if (block.isAvailable) {
+                      <div class="row">
+                        @if (block.canReschedule) {
+                          <button class="btn btn-ghost btn-sm" type="button" [disabled]="formState() !== null || checkingId() !== null" (click)="openMove(block)">Mover<span class="sr"> el bloque del {{ row.label }}, {{ timeOf(block) }}</span></button>
+                        }
+                        <button appLoadingButton class="btn btn-danger btn-sm" type="button" [loading]="checkingId() === block.id" loadingLabel="Revisando" [disabled]="checkingId() !== null" (click)="close(block)">Cerrar<span class="sr"> el bloque del {{ row.label }}, {{ timeOf(block) }}</span></button>
+                      </div>
+                    }
+                  </td>
+                } @else {
+                  <td class="no-blocks" data-label="Disponibilidad" colspan="3">Sin disponibilidad</td>
+                }
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    </div>
+  }
+</section>

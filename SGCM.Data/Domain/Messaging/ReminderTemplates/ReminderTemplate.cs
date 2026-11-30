@@ -21,7 +21,7 @@ public sealed class ReminderTemplate : ActivatableAggregateRoot
     /// Variables que admiten el asunto y el cuerpo, las mismas que permite ck_reminder_template_variables en la base.
     /// </summary>
     public static readonly IReadOnlyList<string> AllowedVariables =
-        ["PatientName", "DoctorName", "AppointmentDate", "StartTime", "SpecialtyName"];
+        TemplatePlaceholders.ReminderPlaceholders.Select(placeholder => placeholder.Name).ToArray();
 
     private ReminderTemplate()
     {

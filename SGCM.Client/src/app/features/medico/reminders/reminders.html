@@ -1,33 +1,93 @@
 <div class="page-head"><div><h1>Plantillas de recordatorio</h1></div></div>
 
+<section class="panel pad markers-panel" aria-labelledby="marcadores-titulo">
+  <h2 class="h3" id="marcadores-titulo">Marcadores que puedes usar</h2>
+  @if (placeholders.error()) {
+    <div class="state" role="alert">
+      <p>No pudimos cargar los marcadores.</p>
+      <button class="btn btn-sm" type="button" (click)="placeholders.reload()">Reintentar</button>
+    </div>
+  } @else if (placeholders.isLoading()) {
+    <app-skeleton-rows [count]="3" [avatar]="false" />
+  } @else {
+    <p class="small muted">Toca un marcador para insertarlo en el asunto o en el mensaje, donde esté el cursor.</p>
+    <dl class="placeholders">
+      @for (item of placeholderList(); track item.placeholder) {
+        <dt><button class="marker" type="button" [attr.aria-label]="'Insertar ' + item.placeholder" (click)="insertPlaceholder(item.placeholder)">{{ item.placeholder }}</button></dt>
+        <dd>{{ item.description }}</dd>
+      }
+    </dl>
+  }
+</section>
+
 <div class="two-col">
-  <div class="panel">
-    <div class="panel-head"><h2 class="h3">Mis plantillas</h2></div>
-    @if (loading()) {
+  <section class="panel" aria-labelledby="plantillas-titulo">
+    <div class="panel-head"><h2 class="h3" id="plantillas-titulo">Mis plantillas</h2></div>
+    @if (problem(); as issue) {
+      <div class="state" role="alert">
+        <p>{{ issue.message }}</p>
+        @if (issue.retry) { <button class="btn btn-sm" type="button" (click)="resource.reload()">Reintentar</button> }
+      </div>
+    } @else if (loading() || !page()) {
       <app-skeleton-rows [count]="4" [avatar]="false" />
     } @else {
       <ul class="catalog">
-        @for (item of templates; track item.name) {
+        @for (item of page()!.items; track item.id) {
           <li>
-            <div><strong>{{ item.name }}</strong><div class="small muted">Asunto: {{ item.subject }}</div></div>
-            <div class="row">
-              <button class="btn btn-ghost btn-sm" type="button">Editar</button>
-              <button class="btn btn-danger btn-sm" type="button" (click)="deactivate()">Desactivar</button>
+            <div class="template-text">
+              <strong>{{ item.name }}</strong>
+              @if (item.isReadOnly) { <span class="badge st-completada">Global</span> }
+              <div class="small muted">Asunto: {{ item.subject }}</div>
             </div>
+            @if (item.isReadOnly) {
+              <span class="small muted">Solo lectura</span>
+            } @else {
+              <div class="row">
+                <button class="btn btn-ghost btn-sm" type="button" [disabled]="saving()" (click)="startEdit(item)">Editar<span class="sr"> la plantilla {{ item.name }}</span></button>
+                <button class="btn btn-danger btn-sm" type="button" [disabled]="saving()" (click)="deactivate(item)">Desactivar<span class="sr"> la plantilla {{ item.name }}</span></button>
+              </div>
+            }
           </li>
+        } @empty {
+          <li class="small muted">Todavía no tienes plantillas. Crea la primera con el formulario.</li>
         }
       </ul>
+      @if (page()!.totalCount > pageSize) {
+        <app-pagination [total]="page()!.totalCount" [pageSize]="pageSize" unit="plantillas" [page]="pageNumber()" (pageChange)="goToPage($event)" />
+      }
     }
+  </section>
+
+  <div class="stack">
+    <form class="panel pad template-form" [formGroup]="form" (submit)="save($event)" novalidate aria-labelledby="plantilla-form-titulo">
+      <h2 class="h3" id="plantilla-form-titulo" tabindex="-1" #formHeading>{{ editing() ? 'Editar plantilla' : 'Nueva plantilla' }}</h2>
+      @if (topError(); as message) {
+        <div class="notice notice-error" role="alert">{{ message }}</div>
+      }
+      <div class="field">
+        <label for="t-n">Nombre</label>
+        <input class="input" id="t-n" formControlName="name" [class.is-invalid]="err('name')" [attr.aria-invalid]="err('name') ? 'true' : null" [attr.aria-describedby]="err('name') ? 't-n-err' : null">
+        @if (err('name'); as message) { <span class="error" id="t-n-err" role="alert">{{ message }}</span> }
+      </div>
+      <div class="field">
+        <label for="t-s">Asunto</label>
+        <input #subjectField class="input" id="t-s" formControlName="subject" (focus)="rememberFocus('subject')" [class.is-invalid]="err('subject')" [attr.aria-invalid]="err('subject') ? 'true' : null" [attr.aria-describedby]="err('subject') ? 't-s-err' : 't-s-hint'">
+        <span class="hint" id="t-s-hint">Admite los marcadores de la lista.</span>
+        @if (err('subject'); as message) { <span class="error" id="t-s-err" role="alert">{{ message }}</span> }
+      </div>
+      <div class="field">
+        <label for="t-b">Mensaje</label>
+        <textarea #bodyField class="input" id="t-b" formControlName="bodyTemplate" (focus)="rememberFocus('bodyTemplate')" [class.is-invalid]="err('bodyTemplate')" [attr.aria-invalid]="err('bodyTemplate') ? 'true' : null" [attr.aria-describedby]="err('bodyTemplate') ? 't-b-err' : 't-b-hint'"></textarea>
+        <span class="hint" id="t-b-hint">Escribe los marcadores tal como aparecen en la lista.</span>
+        @if (err('bodyTemplate'); as message) { <span class="error" id="t-b-err" role="alert">{{ message }}</span> }
+      </div>
+      <div class="row">
+        <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Guardando">Guardar plantilla</button>
+        @if (editing()) {
+          <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="cancelEdit()">Cancelar edición</button>
+        }
+      </div>
+    </form>
+
   </div>
-  <form class="panel pad" style="display: grid; gap: 1rem" (submit)="save($event)">
-    <h2 class="h3">Nueva plantilla</h2>
-    <div class="field"><label for="t-n">Nombre</label><input class="input" id="t-n"></div>
-    <div class="field"><label for="t-s">Asunto</label><input class="input" id="t-s"></div>
-    <div class="field">
-      <label for="t-b">Mensaje</label>
-      <textarea class="input" id="t-b" aria-describedby="t-b-hint" [value]="newBody"></textarea>
-      <span class="hint" id="t-b-hint">{{ hint }}</span>
-    </div>
-    <button class="btn" type="submit">Guardar plantilla</button>
-  </form>
 </div>

@@ -1633,6 +1633,8 @@ public sealed class ApplicationDependencyInjectionTests
         services.AddSingleton(Substitute.For<IReminderRepository>());
         services.AddSingleton(Substitute.For<IReminderTemplateRepository>());
         services.AddSingleton(Substitute.For<IReminderTemplateListReader>());
+        services.AddSingleton(Substitute.For<IAvailabilitySeriesListReader>());
+        services.AddSingleton(Substitute.For<IAppointmentPatientNameReader>());
         services.AddSingleton<IDateTimeProvider>(new FakeDateTimeProvider());
         services.AddSingleton(Options.Create(new AccountsOptions { EmailConfirmationTokenMinutes = 15 }));
         services.AddSingleton(Substitute.For<IAttemptLimiter>());

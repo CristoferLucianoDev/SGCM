@@ -1,12 +1,13 @@
 import {
   ChangeDetectionStrategy, Component, HostListener, computed, inject, signal,
 } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { Brand } from '../brand/brand';
 import { SiteFooter } from '../site-footer/site-footer';
-import { SHELL_USERS } from './app-shell.mock';
 import { NAV_BY_ROLE } from './nav-items';
+import { ShellUserApiService } from './shell-user-api.service';
 
 /**
  * Estructura de las pantallas con sesión: menú lateral (cajón con botón en pantallas pequeñas),
@@ -22,6 +23,7 @@ import { NAV_BY_ROLE } from './nav-items';
 export class AppShell {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly shellUsers = inject(ShellUserApiService);
 
   protected readonly menuOpen = signal(false);
   protected readonly loggingOut = signal(false);
@@ -29,9 +31,17 @@ export class AppShell {
     const role = this.auth.role();
     return role === null ? [] : NAV_BY_ROLE[role];
   });
+  /** Nombre del usuario según el perfil de su rol; mientras llega (o si falla) se muestra solo el rol. */
+  private readonly userResource = rxResource({
+    params: () => this.auth.role() ?? undefined,
+    stream: ({ params }) => this.shellUsers.load(params),
+  });
   protected readonly user = computed(() => {
     const role = this.auth.role();
-    return role === null ? null : SHELL_USERS[role];
+    if (role === null) {
+      return null;
+    }
+    return this.userResource.hasValue() ? this.userResource.value() : this.shellUsers.roleOnly(role);
   });
 
   @HostListener('document:keydown.escape')

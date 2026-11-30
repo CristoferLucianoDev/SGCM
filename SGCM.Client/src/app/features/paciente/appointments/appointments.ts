@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ApiErrorService } from '../../../core/http/api-error.service';
 import { formatShortDate, formatTimeRange } from '../../../core/time/business-time';
 import { ToastService } from '../../../core/ui/toast.service';
+import { ClearFilters } from '../../../shared/clear-filters/clear-filters';
 import { parseId } from '../../../shared/format/format';
+import { AutoFilters } from '../../../shared/forms/auto-filters';
 import { Pagination } from '../../../shared/pagination/pagination';
 import { keepLastValue } from '../../../shared/resource/keep-last-value';
 import { SkeletonTable } from '../../../shared/skeleton/skeleton';
@@ -25,7 +27,7 @@ type QueryParams = Record<string, string | number | null>;
  */
 @Component({
   selector: 'app-patient-appointments',
-  imports: [RouterLink, Pagination, StatusBadge, SkeletonTable, AppointmentPanel],
+  imports: [RouterLink, ClearFilters, Pagination, StatusBadge, SkeletonTable, AppointmentPanel],
   templateUrl: './appointments.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -56,11 +58,6 @@ export class PatientAppointmentsPage {
   }));
   protected readonly openId = computed(() => parseId(this.cita()));
 
-  /** Lo que el usuario elige en el filtro; se vuelve a alinear con la URL cuando esta cambia. */
-  protected readonly draftStatus = linkedSignal(() => this.query().status);
-  protected readonly draftFrom = linkedSignal(() => this.query().from ?? '');
-  protected readonly draftTo = linkedSignal(() => this.query().to ?? '');
-
   protected readonly results = rxResource({
     params: () => this.query(),
     stream: ({ params }) => this.api.list(params),
@@ -79,21 +76,17 @@ export class PatientAppointmentsPage {
     const apiError = this.apiErrors.from(error);
     return { message: apiError.message, retry: apiError.status === 0 || apiError.status >= SERVER_ERROR_FROM };
   });
-  protected readonly hasFilters = computed(() => {
-    const query = this.query();
-    return query.status !== null || query.from !== null || query.to !== null;
+  /** Filtros que se aplican solos: cada cambio actualiza la URL, vuelve a la página 1 y cierra la cita abierta. */
+  protected readonly filters = new AutoFilters({
+    router: this.router,
+    destroyRef: inject(DestroyRef),
+    params: () => {
+      const { status, from, to } = this.query();
+      return { estado: status, desde: from, hasta: to };
+    },
+    filterKeys: ['estado', 'desde', 'hasta'],
+    dates: { fromKey: 'desde', toKey: 'hasta' },
   });
-
-  protected applyFilters(event: Event): void {
-    event.preventDefault();
-    void this.router.navigate([], {
-      queryParams: this.params({ status: this.draftStatus(), from: this.draftFrom() || null, to: this.draftTo() || null, pageNumber: 1 }),
-    });
-  }
-
-  protected clearFilters(): void {
-    void this.router.navigate([], { queryParams: {} });
-  }
 
   protected goToPage(page: number): void {
     void this.router.navigate([], { queryParams: this.params({ ...this.query(), pageNumber: page }, this.openId()) });
@@ -105,19 +98,6 @@ export class PatientAppointmentsPage {
 
   protected closePanel(): void {
     void this.router.navigate([], { queryParams: this.params(this.query()) });
-  }
-
-  protected onStatusChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.draftStatus.set(isAppointmentStatus(value) ? value : null);
-  }
-
-  protected onFromInput(event: Event): void {
-    this.draftFrom.set((event.target as HTMLInputElement).value);
-  }
-
-  protected onToInput(event: Event): void {
-    this.draftTo.set((event.target as HTMLInputElement).value);
   }
 
   private params(query: AppointmentsQuery, appointmentId: number | null = null): QueryParams {
