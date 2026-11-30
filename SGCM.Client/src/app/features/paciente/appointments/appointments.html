@@ -3,18 +3,26 @@
   <a class="btn" routerLink="/agendar"><svg width="18" height="18" aria-hidden="true"><use href="#i-plus" /></svg>Agendar cita</a>
 </div>
 
-<form class="panel filter-bar" style="--cols: 4" (submit)="applyFilters($event)">
+<form class="panel filter-bar" style="--cols: 3" (submit)="$event.preventDefault()" role="search" aria-label="Filtrar mis citas">
   <div class="field">
     <label for="f-estado">Estado</label>
-    <select class="input" id="f-estado" (change)="onStatusChange($event)">
+    <select class="input" id="f-estado" (change)="filters.select('estado', $event)">
       @for (option of statusOptions; track option.label) {
-        <option [value]="option.value ?? ''" [selected]="option.value === draftStatus()">{{ option.label }}</option>
+        <option [value]="option.value ?? ''" [selected]="option.value === query().status">{{ option.label }}</option>
       }
     </select>
   </div>
-  <div class="field"><label for="f-desde">Desde</label><input class="input" type="date" id="f-desde" [value]="draftFrom()" (input)="onFromInput($event)"></div>
-  <div class="field"><label for="f-hasta">Hasta</label><input class="input" type="date" id="f-hasta" [value]="draftTo()" (input)="onToInput($event)"></div>
-  <button class="btn btn-ghost" type="submit">Filtrar</button>
+  <div class="field">
+    <label for="f-desde">Desde</label>
+    <input class="input" type="date" id="f-desde" [value]="query().from ?? ''" [class.is-invalid]="filters.errorFor('from')" [attr.aria-invalid]="filters.errorFor('from') ? 'true' : null" [attr.aria-describedby]="filters.errorFor('from') ? 'f-desde-err' : null" (change)="filters.onDate('from', $event)">
+    @if (filters.errorFor('from'); as message) { <span class="error" id="f-desde-err" role="alert">{{ message }}</span> }
+  </div>
+  <div class="field">
+    <label for="f-hasta">Hasta</label>
+    <input class="input" type="date" id="f-hasta" [value]="query().to ?? ''" [class.is-invalid]="filters.errorFor('to')" [attr.aria-invalid]="filters.errorFor('to') ? 'true' : null" [attr.aria-describedby]="filters.errorFor('to') ? 'f-hasta-err' : null" (change)="filters.onDate('to', $event)">
+    @if (filters.errorFor('to'); as message) { <span class="error" id="f-hasta-err" role="alert">{{ message }}</span> }
+  </div>
+  <app-clear-filters [filters]="filters" />
 </form>
 
 <div class="panel">
@@ -23,8 +31,8 @@
       <p>{{ issue.message }}</p>
       @if (issue.retry) {
         <button class="btn btn-sm" type="button" (click)="results.reload()">Reintentar</button>
-      } @else if (hasFilters()) {
-        <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">Limpiar filtros</button>
+      } @else if (filters.active()) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="filters.clear()">Limpiar filtros</button>
       }
     </div>
   } @else {
@@ -54,9 +62,9 @@
     @if (data(); as list) {
       @if (list.totalCount === 0) {
         <div class="state">
-          @if (hasFilters()) {
+          @if (filters.active()) {
             <p>No encontramos citas con esos filtros.</p>
-            <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">Limpiar filtros</button>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="filters.clear()">Limpiar filtros</button>
           } @else {
             <p>Todavía no tienes citas. Agenda la primera con un especialista.</p>
             <a class="btn btn-sm" routerLink="/agendar">Agendar cita</a>

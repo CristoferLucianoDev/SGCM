@@ -1,1 +1,3 @@
 .add-specialty { display: grid; gap: .6rem; border-top: 1px solid var(--line); }
+.add-specialty .error { font-size: .8rem; color: var(--st-canc-tx); }
+.grow { flex: 1; min-width: 0; }

@@ -112,3 +112,21 @@ export interface DoctorSelfProfile {
   readonly firstName: string;
   readonly lastName: string;
 }
+
+/** Marcador que admite el asunto y el cuerpo de una plantilla (GET .../reminder-templates/placeholders). */
+export interface ReminderPlaceholder {
+  /** Tal como se escribe en la plantilla, por ejemplo `{PatientName}`. */
+  readonly placeholder: string;
+  readonly description: string;
+}
+
+export interface ReminderPlaceholdersResponse {
+  readonly items: readonly ReminderPlaceholder[];
+}
+
+/** Datos de una plantilla propia al crearla o editarla. */
+export interface ReminderTemplateInput {
+  readonly name: string;
+  readonly subject: string;
+  readonly bodyTemplate: string;
+}

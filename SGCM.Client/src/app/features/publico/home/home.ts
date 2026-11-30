@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ApiErrorService } from '../../../core/http/api-error.service';
 import { CatalogApiService } from '../../../shared/catalogs/catalog-api.service';
 import { CatalogItem, listOf } from '../../../shared/catalogs/catalog.models';
 import { formatFee, initialsOf, parseId } from '../../../shared/format/format';
+import { AutoFilters } from '../../../shared/forms/auto-filters';
+import { ClearFilters } from '../../../shared/clear-filters/clear-filters';
 import { Pagination } from '../../../shared/pagination/pagination';
 import { PublicHeader } from '../../../shared/public-header/public-header';
 import { SiteFooter } from '../../../shared/site-footer/site-footer';
@@ -22,7 +24,7 @@ type QueryParams = Record<string, string | number | null>;
  */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, PublicHeader, SiteFooter, SkeletonRows, Pagination, DoctorProfileDialog],
+  imports: [RouterLink, ClearFilters, PublicHeader, SiteFooter, SkeletonRows, Pagination, DoctorProfileDialog],
   templateUrl: './home.html',
   styleUrl: './home.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,23 +55,30 @@ export class HomePage {
     pageNumber: parseId(this.pagina()) ?? 1,
   }));
   protected readonly profileId = computed(() => parseId(this.medico()));
-  protected readonly hasFilters = computed(() => {
-    const filters = this.filters();
-    return filters.search.trim() !== '' || filters.specialtyId !== null || filters.provinceId !== null
-      || filters.municipalityId !== null;
-  });
 
-  /** Lo que el usuario va escribiendo; se vuelve a alinear con la URL cada vez que esta cambia. */
-  protected readonly draftName = linkedSignal(() => this.nombre() ?? '');
-  protected readonly draftSpecialty = linkedSignal(() => parseId(this.especialidad()));
-  protected readonly draftProvince = linkedSignal(() => parseId(this.provincia()));
-  protected readonly draftMunicipality = linkedSignal(() => this.filters().municipalityId);
+  /** Filtros que se aplican solos: cada cambio actualiza la URL, vuelve a la página 1 y cierra el perfil abierto. */
+  protected readonly autoFilters = new AutoFilters({
+    router: this.router,
+    destroyRef: inject(DestroyRef),
+    params: () => {
+      const filters = this.filters();
+      const name = filters.search.trim();
+      return {
+        nombre: name === '' ? null : name,
+        especialidad: filters.specialtyId,
+        provincia: filters.provinceId,
+        municipio: filters.municipalityId,
+      };
+    },
+    filterKeys: ['nombre', 'especialidad', 'provincia', 'municipio'],
+    search: { key: 'nombre' },
+  });
 
   protected readonly specialties = rxResource({ stream: () => this.catalogs.listSpecialties() });
   protected readonly provinces = rxResource({ stream: () => this.catalogs.listProvinces() });
   /** Se cargan al elegir la provincia; sin provincia el recurso queda inactivo. */
   protected readonly municipalities = rxResource({
-    params: () => this.draftProvince() ?? undefined,
+    params: () => this.filters().provinceId ?? undefined,
     stream: ({ params }) => this.catalogs.listMunicipalities(params),
   });
   protected readonly results = rxResource({
@@ -107,26 +116,6 @@ export class HomePage {
     });
   }
 
-  protected search(): void {
-    const target = this.queryParams({
-      search: this.draftName(),
-      specialtyId: this.draftSpecialty(),
-      provinceId: this.draftProvince(),
-      municipalityId: this.draftMunicipality(),
-      pageNumber: 1,
-    });
-    // Navegar a la misma URL no hace nada: con los mismos filtros, Buscar vuelve a pedir los resultados.
-    if (this.profileId() === null && JSON.stringify(target) === JSON.stringify(this.queryParams(this.filters()))) {
-      this.results.reload();
-      return;
-    }
-    void this.router.navigate([], { queryParams: target });
-  }
-
-  protected clearFilters(): void {
-    void this.router.navigate([], { queryParams: {} });
-  }
-
   protected goToPage(page: number): void {
     void this.router.navigate([], {
       queryParams: this.queryParams({ ...this.filters(), pageNumber: page }, this.profileId()),
@@ -141,21 +130,10 @@ export class HomePage {
     void this.router.navigate([], { queryParams: this.queryParams(this.filters()) });
   }
 
+  /** Al cambiar de provincia se quita el municipio, que ya no corresponde. */
   protected onProvinceChange(event: Event): void {
-    this.draftProvince.set(parseId((event.target as HTMLSelectElement).value));
-    this.draftMunicipality.set(null);
-  }
-
-  protected onSpecialtyChange(event: Event): void {
-    this.draftSpecialty.set(parseId((event.target as HTMLSelectElement).value));
-  }
-
-  protected onMunicipalityChange(event: Event): void {
-    this.draftMunicipality.set(parseId((event.target as HTMLSelectElement).value));
-  }
-
-  protected onNameInput(event: Event): void {
-    this.draftName.set((event.target as HTMLInputElement).value);
+    const value = (event.target as HTMLSelectElement).value;
+    this.autoFilters.apply({ provincia: value === '' ? null : value, municipio: null });
   }
 
   protected specialtyNames(doctor: DoctorSummary): string {

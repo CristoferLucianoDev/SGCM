@@ -3,6 +3,8 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiErrorService } from '../../../core/http/api-error.service';
+import { bookingWindowNote } from '../../../core/scheduling/rules-notes';
+import { SchedulingRulesService } from '../../../core/scheduling/scheduling-rules.service';
 import { formatLongDate, formatTime } from '../../../core/time/business-time';
 import { ToastService } from '../../../core/ui/toast.service';
 import { CatalogApiService } from '../../../shared/catalogs/catalog-api.service';
@@ -15,6 +17,7 @@ import { LoadingButton } from '../../../shared/loading-button/loading-button';
 import { Pagination } from '../../../shared/pagination/pagination';
 import { SkeletonRows } from '../../../shared/skeleton/skeleton';
 import { SlotPicker } from '../../../shared/slot-picker/slot-picker';
+import { DoctorProfile } from '../../publico/doctor.models';
 import { DoctorsApiService, DOCTORS_PAGE_SIZE } from '../../publico/doctors-api.service';
 import { AppointmentsApiService } from '../appointments-api.service';
 import { AppointmentRequestBody, RequestedAppointment } from '../paciente.models';
@@ -47,6 +50,15 @@ export class SchedulePage {
   private readonly doctorsApi = inject(DoctorsApiService);
   private readonly appointments = inject(AppointmentsApiService);
   private readonly apiErrors = inject(ApiErrorService);
+  private readonly schedulingRules = inject(SchedulingRulesService);
+
+  /** Nota con la anticipación mínima y el horizonte para agendar, con los valores de la API; sin respuesta no se muestra. */
+  protected readonly bookingNote = computed(() => {
+    const rules = this.schedulingRules.rules();
+    return rules === null ? null : bookingWindowNote(rules);
+  });
+  /** Se verifica al llegar los resultados de un cambio de filtros si el médico elegido sigue en la lista. */
+  private verifySelection = false;
 
   /** `?medico=ID` del buscador público: preselecciona al médico y carga su especialidad. */
   readonly medico = input<string | undefined>();
@@ -100,7 +112,7 @@ export class SchedulePage {
     const page = this.doctors.hasValue() ? this.doctors.value() : undefined;
     const items = page?.items ?? [];
     const pre = this.preselected.hasValue() ? this.preselected.value() : undefined;
-    if (pre && this.specialtyId() !== null && !items.some((item) => item.id === pre.id)) {
+    if (pre && this.matchesFilters(pre) && !items.some((item) => item.id === pre.id)) {
       return [{ id: pre.id, fullName: pre.fullName, specialties: pre.specialties, province: pre.province, municipality: pre.municipality, consultationFee: pre.consultationFee }, ...items];
     }
     return items;
@@ -174,6 +186,21 @@ export class SchedulePage {
   });
 
   constructor() {
+    this.schedulingRules.ensureLoaded();
+    // Tras un cambio de filtros, si el médico elegido ya no está en la lista se quita la selección y vuelve a
+    // "Cualquier médico disponible". Cambiar de página no cuenta: solo se revisa una vez por cambio de filtros.
+    effect(() => {
+      const loaded = this.doctors.hasValue() && !this.doctors.isLoading();
+      const list = this.doctorList();
+      if (!this.verifySelection || !loaded) {
+        return;
+      }
+      this.verifySelection = false;
+      const chosen = untracked(() => this.doctorId());
+      if (chosen !== null && !list.some((item) => item.id === chosen)) {
+        untracked(() => this.chooseDoctor(null));
+      }
+    });
     // Con ?medico=ID: elige al médico y su primera especialidad, una sola vez.
     let applied = false;
     effect(() => {
@@ -202,6 +229,9 @@ export class SchedulePage {
 
   protected onSpecialtyChange(event: Event): void {
     this.specialtyId.set(parseId((event.target as HTMLSelectElement).value));
+    if (this.specialtyId() === null) {
+      this.chooseDoctor(null);
+    }
     this.resetChoice();
   }
 
@@ -216,12 +246,27 @@ export class SchedulePage {
     this.resetChoice();
   }
 
-  /** Cambiar los filtros invalida al médico y el horario elegidos. */
+  /**
+   * Cambiar los filtros vuelve a la primera página y pide pasar otra vez por los horarios. El médico elegido se
+   * conserva mientras siga en la lista; si deja de estar, se quita al llegar los resultados.
+   */
   private resetChoice(): void {
-    this.doctorId.set(null);
-    this.selectedSlot.set(null);
     this.doctorPage.set(1);
     this.maxStep.set(1);
+    this.verifySelection = true;
+  }
+
+  /** Si el médico de ?medico= atiende la especialidad y está en la zona elegida, puede mostrarse aunque no esté en la página. */
+  private matchesFilters(doctor: DoctorProfile): boolean {
+    const specialtyId = this.specialtyId();
+    const provinceId = this.provinceId();
+    const municipalityId = this.municipalityId();
+    return (
+      specialtyId !== null &&
+      doctor.specialties.some((item) => item.id === specialtyId) &&
+      (provinceId === null || doctor.province.id === provinceId) &&
+      (municipalityId === null || doctor.municipality.id === municipalityId)
+    );
   }
 
   protected chooseDoctor(id: number | null): void {

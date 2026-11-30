@@ -102,6 +102,12 @@ export class InsurersPage {
     return this.errors.forField(name) ?? fieldError(control);
   }
 
+  /** Quita la búsqueda aplicada y vuelve a la primera página. */
+  protected clearFilters(): void {
+    this.search.set('');
+    this.page.set(1);
+  }
+
   protected onSearch(event: Event): void {
     this.searchWithDelay((event.target as HTMLInputElement).value);
   }

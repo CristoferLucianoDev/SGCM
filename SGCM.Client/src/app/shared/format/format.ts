@@ -36,3 +36,9 @@ export function formatMinutes(totalMinutes: number): string {
   }
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
+
+/** Hora de la API (`HH:mm` o `HH:mm:ss`) como `8:00` o `14:30`; si no tiene ese formato, se devuelve tal cual. */
+export function formatClock(time: string): string {
+  const match = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(time);
+  return match === null ? time : `${Number(match[1])}:${match[2]}`;
+}

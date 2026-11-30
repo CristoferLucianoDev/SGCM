@@ -15,7 +15,7 @@
 
       @if (request.options.data; as data) {
         <dl class="modal-data">
-          @for (item of data; track item[0]) {
+          @for (item of data; track $index) {
             <dt>{{ item[0] }}</dt>
             <dd>{{ item[1] }}</dd>
           }

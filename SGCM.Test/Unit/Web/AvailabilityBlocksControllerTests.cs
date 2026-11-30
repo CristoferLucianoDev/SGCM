@@ -101,12 +101,20 @@ public sealed class AvailabilityBlocksControllerTests
         var handler = Substitute.For<IQueryHandler<GetAffectedAppointmentsQuery, AffectedAppointmentsDto>>();
         var startsAt = new DateTimeOffset(2027, 1, 12, 14, 0, 0, TimeSpan.Zero);
         handler.HandleAsync(Arg.Any<GetAffectedAppointmentsQuery>(), Arg.Any<CancellationToken>())
-            .Returns(Result<AffectedAppointmentsDto>.Success(new AffectedAppointmentsDto(2, true, true, 6, 30)));
+            .Returns(Result<AffectedAppointmentsDto>.Success(new AffectedAppointmentsDto(
+                2, true, true, 6, 30,
+                [new AffectedAppointmentDto(1, "Ana Pérez", startsAt, startsAt.AddHours(2)),
+                 new AffectedAppointmentDto(2, "Luis Gómez", startsAt.AddHours(2), startsAt.AddHours(4))])));
 
         var result = await new AvailabilityBlocksController().GetAffectedAppointments(
             40, startsAt, startsAt.AddHours(2), handler, cancellation.Token);
 
-        result.ShouldBeOfType<OkObjectResult>().Value.ShouldBe(new AffectedAppointmentsResponse(2, true, true, 6, 30));
+        var response = result.ShouldBeOfType<OkObjectResult>().Value.ShouldBeOfType<AffectedAppointmentsResponse>();
+        (response.Count, response.IsReasonRequired, response.IsShortNotice).ShouldBe((2, true, true));
+        (response.ShortNoticeThresholdHours, response.MinimumShortNoticeWords).ShouldBe((6, 30));
+        response.Appointments.Count.ShouldBe(2);
+        response.Appointments[0].ShouldBe(new AffectedAppointmentResponse(1, "Ana Pérez", startsAt, startsAt.AddHours(2)));
+        response.Appointments[1].ShouldBe(new AffectedAppointmentResponse(2, "Luis Gómez", startsAt.AddHours(2), startsAt.AddHours(4)));
         await handler.Received(1).HandleAsync(
             new GetAffectedAppointmentsQuery(40, startsAt, startsAt.AddHours(2)), cancellation.Token);
     }
@@ -131,6 +139,8 @@ public sealed class AvailabilityBlocksControllerTests
         verb.HttpMethods.ShouldBe(new[] { "GET" });
         verb.Template.ShouldBe("{blockId:int}/affected-appointments");
         method.GetCustomAttributes<AuthorizeAttribute>().ShouldHaveSingleItem().Roles.ShouldBe(nameof(UserRole.Doctor));
+        // La respuesta lleva el nombre de cada paciente afectado, así que no se guarda en ninguna caché.
+        method.GetCustomAttributes<ResponseCacheAttribute>().ShouldHaveSingleItem().NoStore.ShouldBeTrue();
         method.GetCustomAttributes<ProducesResponseTypeAttribute>().Select(value => value.StatusCode)
             .ShouldBe(new[] { 200, 400, 401, 403, 404 }, ignoreOrder: true);
     }

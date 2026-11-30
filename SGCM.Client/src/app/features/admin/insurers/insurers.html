@@ -3,7 +3,10 @@
 <div class="two-col">
   <div class="panel">
     <div class="panel-head">
-      <input class="input" type="search" placeholder="Buscar proveedor" style="max-width: 320px" aria-label="Buscar proveedor" autocomplete="off" (input)="onSearch($event)">
+      <input class="input" type="search" placeholder="Buscar proveedor" style="max-width: 320px" aria-label="Buscar proveedor" autocomplete="off" [value]="search()" (input)="onSearch($event)">
+      @if (search() !== '') {
+        <button class="link-btn" type="button" (click)="clearFilters()">Limpiar filtros</button>
+      }
     </div>
 
     @if (errorMessage(); as message) {

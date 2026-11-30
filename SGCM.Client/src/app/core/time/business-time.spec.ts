@@ -1,5 +1,5 @@
 import {
-  addDays, businessDate, dayLabel, formatTime, formatTimeRange, mondayOf, todayInBusinessZone, weekdayIndex, weekRangeLabel, businessLocalToIso
+  addDays, businessDate, businessHourOf, dayInstant, dayLabel, formatTime, formatTimeRange, mondayOf, todayInBusinessZone, weekdayIndex, weekRangeLabel, businessLocalToIso
 } from './business-time';
 
 describe('business-time (America/Santo_Domingo, UTC-4)', () => {
@@ -43,5 +43,17 @@ describe('business-time (America/Santo_Domingo, UTC-4)', () => {
     expect(businessLocalToIso('2026-12-04', '22:30')).toBe('2026-12-05T02:30:00.000Z');
     expect(businessLocalToIso('2026-12-04', '')).toBeNull();
     expect(businessLocalToIso('no-es-fecha', '09:00')).toBeNull();
+  });
+});
+
+describe('hora y día para formularios de disponibilidad', () => {
+  it('da la hora del negocio de un instante UTC, de 0 a 23', () => {
+    expect(businessHourOf('2026-12-10T12:00:00Z')).toBe(8);
+    expect(businessHourOf('2026-12-10T04:00:00Z')).toBe(0);
+    expect(businessHourOf('2026-12-10T03:00:00Z')).toBe(23);
+  });
+
+  it('un día yyyy-MM-dd como instante cae el mismo día en la zona del negocio', () => {
+    expect(businessDate(dayInstant('2026-12-10'))).toBe('2026-12-10');
   });
 });

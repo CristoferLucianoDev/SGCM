@@ -5,7 +5,8 @@ import { ApiErrorService } from '../../../core/http/api-error.service';
 import { formatShortDate, formatTimeRange } from '../../../core/time/business-time';
 import { ToastService } from '../../../core/ui/toast.service';
 import { parseId } from '../../../shared/format/format';
-import { debouncedSearch } from '../../../shared/forms/debounced-search';
+import { AutoFilters } from '../../../shared/forms/auto-filters';
+import { ClearFilters } from '../../../shared/clear-filters/clear-filters';
 import { HistoryTimeline } from '../../../shared/history-timeline/history-timeline';
 import { Pagination } from '../../../shared/pagination/pagination';
 import { keepLastValue } from '../../../shared/resource/keep-last-value';
@@ -19,7 +20,6 @@ import { DoctorAppointmentsQuery } from '../medico.models';
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const SERVER_ERROR_FROM = 500;
-const SEARCH_DELAY_MS = 400;
 /** Los nombres de la URL no pasan de este largo: es solo el título de la vista. */
 const MAX_NAME_LENGTH = 120;
 
@@ -42,7 +42,7 @@ interface HistoryView {
  */
 @Component({
   selector: 'app-patient-history-doctor',
-  imports: [HistoryTimeline, Pagination, StatusBadge, SkeletonTable, DoctorAppointmentPanel],
+  imports: [ClearFilters, HistoryTimeline, Pagination, StatusBadge, SkeletonTable, DoctorAppointmentPanel],
   templateUrl: './patient-history.html',
   styleUrl: './patient-history.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,10 +98,6 @@ export class DoctorPatientHistoryPage {
     const apiError = this.apiErrors.from(error);
     return { message: apiError.message, retry: apiError.status === 0 || apiError.status >= SERVER_ERROR_FROM };
   });
-  protected readonly hasFilters = computed(() => {
-    const view = this.view();
-    return view.from !== null || view.to !== null || view.patientName !== '';
-  });
 
   /** Historial clínico del paciente elegido; la API responde 403 si el médico no tiene citas con él. */
   protected readonly history = rxResource({
@@ -126,27 +122,24 @@ export class DoctorPatientHistoryPage {
     return label === '' ? 'Historial del paciente' : `Historial de ${label}`;
   });
 
-  /** Aplica la búsqueda por paciente tras una pausa, y solo si cambió, para no repetir la consulta ni volver a la página 1. */
-  protected readonly searchPatient = debouncedSearch(
-    inject(DestroyRef), SEARCH_DELAY_MS, () => this.view().patientName,
-    (value) => this.go({ ...this.view(), patientName: value, pageNumber: 1 }),
-  );
-
-  protected onSearchInput(event: Event): void {
-    this.searchPatient((event.target as HTMLInputElement).value);
-  }
-
-  protected setFrom(event: Event): void {
-    this.go({ ...this.view(), from: validDate((event.target as HTMLInputElement).value), pageNumber: 1 });
-  }
-
-  protected setTo(event: Event): void {
-    this.go({ ...this.view(), to: validDate((event.target as HTMLInputElement).value), pageNumber: 1 });
-  }
-
-  protected clearFilters(): void {
-    this.go({ ...this.view(), from: null, to: null, patientName: '', pageNumber: 1 });
-  }
+  /** Filtros que se aplican solos; el paciente cuyo historial se ve se conserva al cambiar un filtro. */
+  protected readonly filters = new AutoFilters({
+    router: this.router,
+    destroyRef: inject(DestroyRef),
+    params: () => {
+      const view = this.view();
+      return {
+        desde: view.from,
+        hasta: view.to,
+        buscar: view.patientName === '' ? null : view.patientName,
+        paciente: view.patientId,
+        nombre: view.patientId === null || view.patientLabel === '' ? null : view.patientLabel,
+      };
+    },
+    filterKeys: ['desde', 'hasta', 'buscar'],
+    dates: { fromKey: 'desde', toKey: 'hasta' },
+    search: { key: 'buscar' },
+  });
 
   protected goToPage(page: number): void {
     this.go({ ...this.view(), pageNumber: page }, this.openId());

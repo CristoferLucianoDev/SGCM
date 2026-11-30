@@ -3,23 +3,32 @@
 <form class="panel filter-bar" style="--cols: 5" (submit)="$event.preventDefault()" role="search" aria-label="Filtrar citas">
   <div class="field">
     <label for="m-estado">Estado</label>
-    <select class="input" id="m-estado" (change)="setStatus($event)">
+    <select class="input" id="m-estado" (change)="filters.select('estado', $event)">
       @for (option of statusOptions; track option.label) {
         <option [value]="option.value ?? ''" [selected]="option.value === statusFilter()">{{ option.label }}</option>
       }
     </select>
   </div>
-  <div class="field"><label for="m-desde">Desde</label><input class="input" type="date" id="m-desde" [value]="query().from ?? ''" (change)="setFrom($event)"></div>
-  <div class="field"><label for="m-hasta">Hasta</label><input class="input" type="date" id="m-hasta" [value]="query().to ?? ''" (change)="setTo($event)"></div>
-  <div class="field"><label for="m-pac">Paciente</label><input class="input" type="search" id="m-pac" placeholder="Nombre del paciente" autocomplete="off" [value]="query().patientName" (input)="onSearchInput($event)"></div>
+  <div class="field">
+    <label for="m-desde">Desde</label>
+    <input class="input" type="date" id="m-desde" [value]="query().from ?? ''" [class.is-invalid]="filters.errorFor('from')" [attr.aria-invalid]="filters.errorFor('from') ? 'true' : null" [attr.aria-describedby]="filters.errorFor('from') ? 'm-desde-err' : null" (change)="filters.onDate('from', $event)">
+    @if (filters.errorFor('from'); as message) { <span class="error" id="m-desde-err" role="alert">{{ message }}</span> }
+  </div>
+  <div class="field">
+    <label for="m-hasta">Hasta</label>
+    <input class="input" type="date" id="m-hasta" [value]="query().to ?? ''" [class.is-invalid]="filters.errorFor('to')" [attr.aria-invalid]="filters.errorFor('to') ? 'true' : null" [attr.aria-describedby]="filters.errorFor('to') ? 'm-hasta-err' : null" (change)="filters.onDate('to', $event)">
+    @if (filters.errorFor('to'); as message) { <span class="error" id="m-hasta-err" role="alert">{{ message }}</span> }
+  </div>
+  <div class="field"><label for="m-pac">Paciente</label><input class="input" type="search" id="m-pac" placeholder="Nombre del paciente" autocomplete="off" [value]="query().patientName" (input)="filters.onSearchInput($event)"></div>
   <div class="field">
     <label for="m-orden">Orden</label>
-    <select class="input" id="m-orden" (change)="setSort($event)">
+    <select class="input" id="m-orden" (change)="filters.select('orden', $event)">
       @for (option of orderOptions; track option.value) {
-        <option [value]="option.value" [selected]="option.value === query().sort">{{ option.label }}</option>
+        <option [value]="option.value === 'descending' ? 'descending' : ''" [selected]="option.value === query().sort">{{ option.label }}</option>
       }
     </select>
   </div>
+  <app-clear-filters [filters]="filters" />
 </form>
 
 <div class="panel">
@@ -28,8 +37,8 @@
       <p>{{ issue.message }}</p>
       @if (issue.retry) {
         <button class="btn btn-sm" type="button" (click)="results.reload()">Reintentar</button>
-      } @else if (hasFilters()) {
-        <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">Limpiar filtros</button>
+      } @else if (filters.active()) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="filters.clear()">Limpiar filtros</button>
       }
     </div>
   } @else {
@@ -59,9 +68,9 @@
     @if (data(); as list) {
       @if (list.totalCount === 0) {
         <div class="state">
-          @if (hasFilters()) {
+          @if (filters.active()) {
             <p>No encontramos citas con esos filtros.</p>
-            <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">Limpiar filtros</button>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="filters.clear()">Limpiar filtros</button>
           } @else {
             <p>Todavía no tienes citas pendientes ni confirmadas.</p>
           }

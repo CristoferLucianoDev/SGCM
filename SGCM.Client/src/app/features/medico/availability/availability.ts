@@ -1,24 +1,19 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { PresetConfirmService } from '../../../shared/mock/preset-confirm.service';
-import { SkeletonTable } from '../../../shared/skeleton/skeleton';
-import { CLOSE_BLOCK_MOCK, WEEK_BLOCKS, WEEKLY_SCHEDULES } from './availability.mock';
+import { ChangeDetectionStrategy, Component, viewChild } from '@angular/core';
+import { BlocksPanel } from './blocks-panel';
+import { SeriesPanel } from './series-panel';
 
-/** Disponibilidad del médico: horario semanal recurrente, bloques de la semana y cierre de un bloque. */
+/** Disponibilidad del médico: horarios semanales recurrentes y los bloques que generan, con su cierre y su cambio. */
 @Component({
   selector: 'app-availability',
-  imports: [SkeletonTable],
+  imports: [SeriesPanel, BlocksPanel],
   templateUrl: './availability.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AvailabilityPage {
-  private readonly presets = inject(PresetConfirmService);
+  private readonly blocks = viewChild.required(BlocksPanel);
 
-  protected readonly schedules = WEEKLY_SCHEDULES;
-  protected readonly blocks = WEEK_BLOCKS;
-  protected readonly closing = CLOSE_BLOCK_MOCK;
-  protected readonly loading = signal(false);
-
-  protected closeBlock(): void {
-    void this.presets.run('close-block');
+  /** Un horario cambió y la API regeneró sus bloques: la vista de bloques los vuelve a pedir. */
+  protected onSeriesChanged(): void {
+    this.blocks().reload();
   }
 }

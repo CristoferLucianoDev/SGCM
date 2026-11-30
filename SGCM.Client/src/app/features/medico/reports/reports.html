@@ -1,57 +1,117 @@
 <div class="page-head"><div><h1>Reportes de citas</h1></div></div>
 
-<form class="panel filter-bar" style="--cols: 4" (submit)="generate($event)">
+<form class="panel filter-bar" style="--cols: 4" [formGroup]="form" (submit)="generate($event)" novalidate aria-label="Criterios del reporte">
+  @if (topError(); as message) {
+    <div class="notice notice-error" style="grid-column: 1 / -1" role="alert">{{ message }}</div>
+  }
   <div class="field">
     <label for="r-tipo">Tipo de reporte</label>
-    <select class="input" id="r-tipo">@for (name of types; track name) { <option [selected]="name === 'Completadas'">{{ name }}</option> }</select>
+    <select class="input" id="r-tipo" formControlName="type" [class.is-invalid]="err('type')" [attr.aria-invalid]="err('type') ? 'true' : null" [attr.aria-describedby]="err('type') ? 'r-tipo-err' : null">
+      @for (option of typeOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+    </select>
+    @if (err('type'); as message) { <span class="error" id="r-tipo-err" role="alert">{{ message }}</span> }
   </div>
-  <div class="field"><label for="r-desde">Desde</label><input class="input" type="date" id="r-desde" value="2026-11-01"></div>
-  <div class="field"><label for="r-hasta">Hasta</label><input class="input" type="date" id="r-hasta" value="2026-11-30"></div>
+  <div class="field">
+    <label for="r-desde">Desde</label>
+    <input class="input" type="date" id="r-desde" formControlName="from" [class.is-invalid]="err('from')" [attr.aria-invalid]="err('from') ? 'true' : null" [attr.aria-describedby]="err('from') ? 'r-desde-err' : null">
+    @if (err('from'); as message) { <span class="error" id="r-desde-err" role="alert">{{ message }}</span> }
+  </div>
+  <div class="field">
+    <label for="r-hasta">Hasta</label>
+    <input class="input" type="date" id="r-hasta" formControlName="to" [class.is-invalid]="err('to')" [attr.aria-invalid]="err('to') ? 'true' : null" [attr.aria-describedby]="err('to') ? 'r-hasta-err' : null">
+    @if (err('to'); as message) { <span class="error" id="r-hasta-err" role="alert">{{ message }}</span> }
+  </div>
+  <div class="field">
+    <label for="r-estado">Estado</label>
+    <select class="input" id="r-estado" formControlName="status" [class.is-invalid]="err('status')" [attr.aria-invalid]="err('status') ? 'true' : null" [attr.aria-describedby]="err('status') ? 'r-estado-err' : null">
+      @for (option of statusOptions; track option.label) { <option [value]="option.value ?? ''">{{ option.label }}</option> }
+    </select>
+    @if (err('status'); as message) { <span class="error" id="r-estado-err" role="alert">{{ message }}</span> }
+  </div>
   <div class="field">
     <label for="r-esp">Especialidad</label>
-    <select class="input" id="r-esp">@for (name of specialties; track name) { <option>{{ name }}</option> }</select>
+    <select class="input" id="r-esp" formControlName="specialtyId" [class.is-invalid]="err('specialtyId')" [attr.aria-invalid]="err('specialtyId') ? 'true' : null" [attr.aria-describedby]="err('specialtyId') ? 'r-esp-err' : null">
+      <option value="">Todas</option>
+      @for (item of specialtyOptions(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+    </select>
+    @if (err('specialtyId'); as message) { <span class="error" id="r-esp-err" role="alert">{{ message }}</span> }
   </div>
-  <div class="field"><label for="r-pac">Paciente</label><input class="input" id="r-pac" placeholder="Nombre del paciente"></div>
+  <div class="field">
+    <label for="r-pac">Paciente</label>
+    <input class="input" id="r-pac" type="search" formControlName="patientName" placeholder="Nombre del paciente" autocomplete="off" [class.is-invalid]="err('patientName')" [attr.aria-invalid]="err('patientName') ? 'true' : null" [attr.aria-describedby]="err('patientName') ? 'r-pac-err' : null">
+    @if (err('patientName'); as message) { <span class="error" id="r-pac-err" role="alert">{{ message }}</span> }
+  </div>
   <div class="field">
     <label for="r-sort">Ordenar por</label>
-    <select class="input" id="r-sort">@for (name of sorts; track name) { <option>{{ name }}</option> }</select>
+    <select class="input" id="r-sort" formControlName="sortBy">
+      @for (option of sortOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+    </select>
   </div>
   <div class="field">
     <label for="r-dir">Dirección</label>
-    <select class="input" id="r-dir">@for (name of directions; track name) { <option>{{ name }}</option> }</select>
+    <select class="input" id="r-dir" formControlName="sortDirection">
+      @for (option of directionOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+    </select>
   </div>
   <button class="btn" type="submit">Generar reporte</button>
 </form>
 
 <div class="panel">
-  <div class="panel-head">
-    <div><h2 class="h3">Citas completadas, 1 al 30 de noviembre</h2><span class="small muted">{{ total }} citas</span></div>
-    <div class="row">
-      <span class="small muted">Descargar como</span>
-      <button class="btn btn-ghost btn-sm" type="button">PDF</button>
-      <button class="btn btn-ghost btn-sm" type="button">Excel</button>
-      <button class="btn btn-ghost btn-sm" type="button">Word</button>
-    </div>
-  </div>
-  <div class="table-wrap table-cards">
-    <table>
-      <thead><tr><th>Fecha</th><th>Hora</th><th>Paciente</th><th>Especialidad</th><th>Estado</th></tr></thead>
-      @if (loading()) {
-        <tbody appSkeletonTable [columns]="5" [rows]="4"></tbody>
-      } @else {
-        <tbody>
-          @for (row of rows; track $index) {
-            <tr>
-              <td class="num" data-label="Fecha">{{ formatDate(row.date) }}</td>
-              <td class="num" data-label="Hora">{{ row.time }}</td>
-              <td data-label="Paciente">{{ row.person }}</td>
-              <td data-label="Especialidad">{{ row.specialty }}</td>
-              <td data-label="Estado"><app-status-badge [status]="row.status" /></td>
-            </tr>
+  @if (applied() !== null) {
+    @if (problem(); as message) {
+      <div class="state" role="alert">
+        <p>{{ message }}</p>
+        <button class="btn btn-sm" type="button" (click)="results.reload()">Reintentar</button>
+      </div>
+    } @else {
+      <div class="panel-head">
+        <div>
+          <h2 class="h3">{{ title() }}</h2>
+          @if (report(); as data) { <span class="small muted">{{ data.totalCount }} {{ data.totalCount === 1 ? 'cita' : 'citas' }}</span> }
+        </div>
+        <div class="row" role="group" aria-label="Descargar el reporte">
+          <span class="small muted">Descargar como</span>
+          @for (item of exportFormats; track item.format) {
+            <button appLoadingButton class="btn btn-ghost btn-sm" type="button" [loading]="exporting() === item.format" [disabled]="exporting() !== null || !report()" loadingLabel="Descargando" (click)="export(item.format)">{{ item.label }}<span class="sr"> el reporte</span></button>
           }
-        </tbody>
+        </div>
+      </div>
+      @if (report(); as data) {
+        <ul class="totals" aria-label="Citas por estado">
+          @for (total of data.totals; track total.status) {
+            <li><app-status-badge [status]="toUiStatus(total.status)" /> <span class="num">{{ total.count }}</span></li>
+          }
+        </ul>
       }
-    </table>
-  </div>
-  <app-pagination [total]="total" [pageSize]="pageSize" unit="citas" [(page)]="page" />
+      <div class="table-wrap table-cards">
+        <table>
+          <thead><tr><th>Fecha</th><th>Hora</th><th>Paciente</th><th>Especialidad</th><th>Estado</th></tr></thead>
+          @if (loading() || !report()) {
+            <tbody appSkeletonTable [columns]="5" [rows]="4"></tbody>
+          } @else {
+            <tbody>
+              @for (row of report()!.items; track $index) {
+                <tr>
+                  <td class="num" data-label="Fecha">{{ formatDate(row.date) }}</td>
+                  <td class="num" data-label="Hora">{{ formatClock(row.startTime) }}</td>
+                  <td data-label="Paciente">{{ row.patientName }}</td>
+                  <td data-label="Especialidad">{{ row.specialtyName }}</td>
+                  <td data-label="Estado"><app-status-badge [status]="toUiStatus(row.status)" /></td>
+                </tr>
+              }
+            </tbody>
+          }
+        </table>
+      </div>
+      @if (report(); as data) {
+        @if (data.totalCount === 0) {
+          <div class="state"><p>{{ data.message ?? 'No hay citas con esos criterios.' }}</p></div>
+        } @else if (data.totalCount > pageSize) {
+          <app-pagination [total]="data.totalCount" [pageSize]="pageSize" unit="citas" [page]="view().pageNumber" (pageChange)="goToPage($event)" />
+        }
+      }
+    }
+  } @else {
+    <div class="state"><p>Elige el tipo de reporte y el rango de fechas, y genera el reporte.</p></div>
+  }
 </div>

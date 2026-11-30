@@ -6,7 +6,8 @@ import { formatShortDate, formatTimeRange } from '../../../core/time/business-ti
 import { createMinuteClock } from '../../../core/time/minute-clock';
 import { ToastService } from '../../../core/ui/toast.service';
 import { parseId } from '../../../shared/format/format';
-import { debouncedSearch } from '../../../shared/forms/debounced-search';
+import { ClearFilters } from '../../../shared/clear-filters/clear-filters';
+import { AutoFilters } from '../../../shared/forms/auto-filters';
 import { Pagination } from '../../../shared/pagination/pagination';
 import { keepLastValue } from '../../../shared/resource/keep-last-value';
 import { SkeletonTable } from '../../../shared/skeleton/skeleton';
@@ -22,7 +23,6 @@ import {
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const SERVER_ERROR_FROM = 500;
-const SEARCH_DELAY_MS = 400;
 
 type QueryParams = Record<string, string | number | null>;
 
@@ -42,7 +42,7 @@ interface ListView {
  */
 @Component({
   selector: 'app-doctor-appointments',
-  imports: [Pagination, StatusBadge, SkeletonTable, DoctorAppointmentPanel],
+  imports: [ClearFilters, Pagination, StatusBadge, SkeletonTable, DoctorAppointmentPanel],
   templateUrl: './appointments.html',
   styleUrl: './appointments.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -108,44 +108,24 @@ export class DoctorAppointmentsPage {
     const apiError = this.apiErrors.from(error);
     return { message: apiError.message, retry: apiError.status === 0 || apiError.status >= SERVER_ERROR_FROM };
   });
-  protected readonly hasFilters = computed(() => {
-    const view = this.view();
-    return view.filter !== null || view.from !== null || view.to !== null || view.patientName !== '' || view.sort !== 'ascending';
+  /** Filtros que se aplican solos: cada cambio actualiza la URL, vuelve a la página 1 y cierra la cita abierta. */
+  protected readonly filters = new AutoFilters({
+    router: this.router,
+    destroyRef: inject(DestroyRef),
+    params: () => {
+      const { filter, from, to, patientName, sort } = this.view();
+      return {
+        estado: filter, desde: from, hasta: to, buscar: patientName === '' ? null : patientName,
+        orden: sort === 'descending' ? 'descending' : null,
+      };
+    },
+    filterKeys: ['estado', 'desde', 'hasta', 'buscar', 'orden'],
+    dates: { fromKey: 'desde', toKey: 'hasta' },
+    search: { key: 'buscar' },
   });
-
-  /** Aplica la búsqueda por paciente tras una pausa, y solo si cambió, para no repetir la consulta ni volver a la página 1. */
-  protected readonly searchPatient = debouncedSearch(
-    inject(DestroyRef), SEARCH_DELAY_MS, () => this.view().patientName,
-    (value) => void this.router.navigate([], { queryParams: this.params({ ...this.view(), patientName: value, pageNumber: 1 }) }),
-  );
 
   protected isLive(row: DoctorAppointment): boolean {
     return isLiveNow(row, this.now());
-  }
-
-  protected setStatus(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.apply({ filter: isDoctorStatusFilter(value) ? value : null });
-  }
-
-  protected setFrom(event: Event): void {
-    this.apply({ from: validDate((event.target as HTMLInputElement).value) });
-  }
-
-  protected setTo(event: Event): void {
-    this.apply({ to: validDate((event.target as HTMLInputElement).value) });
-  }
-
-  protected setSort(event: Event): void {
-    this.apply({ sort: (event.target as HTMLSelectElement).value === 'descending' ? 'descending' : 'ascending' });
-  }
-
-  protected onSearchInput(event: Event): void {
-    this.searchPatient((event.target as HTMLInputElement).value);
-  }
-
-  protected clearFilters(): void {
-    void this.router.navigate([], { queryParams: {} });
   }
 
   protected goToPage(page: number): void {
@@ -158,11 +138,6 @@ export class DoctorAppointmentsPage {
 
   protected closePanel(): void {
     void this.router.navigate([], { queryParams: this.params(this.view()) });
-  }
-
-  /** Cambia un filtro y vuelve a la primera página; el panel abierto se cierra porque el listado cambió. */
-  private apply(change: Partial<Omit<ListView, 'pageNumber' | 'patientName'>>): void {
-    void this.router.navigate([], { queryParams: this.params({ ...this.view(), ...change, pageNumber: 1 }) });
   }
 
   private params(view: ListView, appointmentId: number | null = null): QueryParams {

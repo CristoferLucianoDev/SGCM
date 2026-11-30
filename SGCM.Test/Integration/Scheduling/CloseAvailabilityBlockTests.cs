@@ -114,16 +114,23 @@ public sealed class CloseAvailabilityBlockTests(PostgresFixture database) : Appo
         var blockStart = CurrentHourUtc().AddHours(1);
         var blockId = await InsertBlockReturningIdAsync(doctor.DoctorId, blockStart, 6);
         var emptyBlockId = await InsertBlockReturningIdAsync(doctor.DoctorId, Local(Today().AddDays(DaysAhead), 8), 6);
-        await InsertAppointmentAsync(await SeedPatientAsync(), doctor, blockStart.AddHours(1));
+        var appointmentId = await InsertAppointmentAsync(await SeedPatientAsync(), doctor, blockStart.AddHours(1));
 
         using var withAppointments = await doctor.Client.GetAsync($"{BlocksUrl}/{blockId}/affected-appointments");
         using var empty = await doctor.Client.GetAsync($"{BlocksUrl}/{emptyBlockId}/affected-appointments");
 
         await withAppointments.ShouldHaveStatusAsync(HttpStatusCode.OK);
-        (await withAppointments.Content.ReadFromJsonAsync<AffectedAppointmentsResponse>())
-            .ShouldBe(new AffectedAppointmentsResponse(1, true, true, 6, 30));
-        (await empty.Content.ReadFromJsonAsync<AffectedAppointmentsResponse>())
-            .ShouldBe(new AffectedAppointmentsResponse(0, false, false, 6, 30));
+        var notice = (await withAppointments.Content.ReadFromJsonAsync<AffectedAppointmentsResponse>())!;
+        (notice.Count, notice.IsReasonRequired, notice.IsShortNotice).ShouldBe((1, true, true));
+        (notice.ShortNoticeThresholdHours, notice.MinimumShortNoticeWords).ShouldBe((6, 30));
+        var affected = notice.Appointments.ShouldHaveSingleItem();
+        (affected.AppointmentId, affected.PatientName).ShouldBe((appointmentId, "Ana Pérez"));
+        affected.StartsAt.ShouldBe(blockStart.AddHours(1));
+        affected.EndsAt.ShouldBeGreaterThan(affected.StartsAt);
+        var none = (await empty.Content.ReadFromJsonAsync<AffectedAppointmentsResponse>())!;
+        (none.Count, none.IsReasonRequired, none.IsShortNotice).ShouldBe((0, false, false));
+        none.Appointments.ShouldBeEmpty();
+        withAppointments.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
     }
 
     [Fact]
