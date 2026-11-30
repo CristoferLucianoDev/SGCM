@@ -12,9 +12,13 @@ export interface Specialty extends CatalogItem {
 /** Proveedor de seguros activo, tal como lo devuelve GET /api/insurance-providers. */
 export type InsuranceProvider = CatalogItem;
 
-/** Página de resultados de los listados de catálogos. */
+/** Página de resultados de los listados de catálogos, tal como la devuelve la API. */
 export interface CatalogPage<T> {
   readonly items: readonly T[];
+  readonly pageNumber: number;
+  readonly pageSize: number;
+  /** Total de elementos del catálogo, sumando todas las páginas. */
+  readonly totalCount: number;
 }
 
 /**

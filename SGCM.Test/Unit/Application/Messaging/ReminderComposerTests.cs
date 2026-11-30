@@ -60,6 +60,17 @@ public sealed class ReminderComposerTests
     }
 
     [Fact]
+    public void El_asunto_queda_en_una_sola_linea_aunque_la_plantilla_traiga_saltos_de_linea()
+    {
+        var composed = new ReminderComposer(new TemplateRenderer())
+            .Compose(ReminderTemplateMother.Global(subject: "Cita\r\n{PatientName}", body: "Hola {PatientName}"), Appointment);
+
+        composed.Subject.ShouldBe("CitaAna Pérez");
+        composed.Subject.ShouldNotContain('\r');
+        composed.Subject.ShouldNotContain('\n');
+    }
+
+    [Fact]
     public void Usa_el_renderizador_sin_codificar_con_las_cinco_variables()
     {
         var renderer = Substitute.For<ITemplateRenderer>();

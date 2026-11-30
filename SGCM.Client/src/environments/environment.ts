@@ -5,5 +5,5 @@ export const environment = {
    * entrega al activar el formulario (por ejemplo `https://formsubmit.co/ajax/<alias-aleatorio>`), no un correo
    * visible: así la dirección de destino no queda expuesta en el código ni en el navegador.
    */
-  reportProblemEndpoint: 'https://formsubmit.co/ajax/REEMPLAZAR-CON-EL-ALIAS-DE-FORMSUBMIT',
+  reportProblemEndpoint: 'https://formsubmit.co/ajax/06281738d561260ba2ed3679e7fd4340',
 } as const;
