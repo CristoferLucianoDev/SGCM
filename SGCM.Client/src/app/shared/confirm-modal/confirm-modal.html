@@ -30,11 +30,14 @@
             class="input"
             id="confirm-reason"
             maxlength="500"
-            [attr.aria-describedby]="reasonConfig.hint ? 'confirm-reason-hint' : null"
+            [attr.aria-describedby]="reasonError() ? 'confirm-reason-error' : reasonConfig.hint ? 'confirm-reason-hint' : null"
+            [attr.aria-invalid]="reasonError() ? 'true' : null"
             [value]="reason()"
             (input)="onReasonInput($event)"
           ></textarea>
-          @if (reasonConfig.hint) {
+          @if (reasonError(); as message) {
+            <span class="error" id="confirm-reason-error" role="alert">{{ message }}</span>
+          } @else if (reasonConfig.hint) {
             <span class="hint" id="confirm-reason-hint">{{ reasonConfig.hint }}</span>
           }
         </div>

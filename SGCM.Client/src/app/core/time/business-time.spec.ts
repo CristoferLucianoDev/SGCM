@@ -1,5 +1,5 @@
 import {
-  addDays, businessDate, dayLabel, formatTime, formatTimeRange, mondayOf, todayInBusinessZone, weekdayIndex, weekRangeLabel,
+  addDays, businessDate, dayLabel, formatTime, formatTimeRange, mondayOf, todayInBusinessZone, weekdayIndex, weekRangeLabel, businessLocalToIso
 } from './business-time';
 
 describe('business-time (America/Santo_Domingo, UTC-4)', () => {
@@ -35,5 +35,13 @@ describe('business-time (America/Santo_Domingo, UTC-4)', () => {
   it('arma las etiquetas de la vista por semanas', () => {
     expect(dayLabel('2026-12-04')).toBe('Vie 4');
     expect(weekRangeLabel('2026-11-30', '2026-12-05')).toBe('30 nov al 5 dic, 2026');
+  });
+
+  it('convierte una fecha y hora del negocio al instante UTC sin depender de la zona del navegador', () => {
+    // Santo Domingo no cambia de hora: siempre UTC-4.
+    expect(businessLocalToIso('2026-12-04', '09:00')).toBe('2026-12-04T13:00:00.000Z');
+    expect(businessLocalToIso('2026-12-04', '22:30')).toBe('2026-12-05T02:30:00.000Z');
+    expect(businessLocalToIso('2026-12-04', '')).toBeNull();
+    expect(businessLocalToIso('no-es-fecha', '09:00')).toBeNull();
   });
 });

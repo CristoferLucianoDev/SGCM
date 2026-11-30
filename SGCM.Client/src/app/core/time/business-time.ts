@@ -91,3 +91,40 @@ export function weekRangeLabel(mondayKey: string, lastKey: string): string {
   const year = yearFormat.format(utcNoon(lastKey));
   return `${rangeFormat.format(utcNoon(mondayKey)).replace(/\./g, '')} al ${rangeFormat.format(utcNoon(lastKey)).replace(/\./g, '')}, ${year}`;
 }
+
+const offsetFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: BUSINESS_TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit',
+});
+const MINUTE_MS = 60_000;
+
+/** Desfase en minutos de la zona del negocio respecto a UTC en un instante (negativo al oeste). */
+function businessOffsetMinutes(instant: Date): number {
+  const parts = Object.fromEntries(offsetFormat.formatToParts(instant).map((part) => [part.type, Number(part.value)]));
+  const asUtc = Date.UTC(parts['year'], parts['month'] - 1, parts['day'], parts['hour'], parts['minute'], parts['second']);
+  return Math.round((asUtc - Math.floor(instant.getTime() / 1000) * 1000) / MINUTE_MS);
+}
+
+/**
+ * Instante (ISO, en UTC) que corresponde a una fecha y una hora escritas en la zona del negocio, por ejemplo el valor
+ * de un `<input type="datetime-local">`; así no depende de la zona del navegador.
+ *
+ * @param dateKey Fecha `yyyy-MM-dd`.
+ * @param time Hora `HH:mm`.
+ * @returns El instante en ISO 8601, o `null` si la fecha o la hora no son válidas.
+ */
+export function businessLocalToIso(dateKey: string, time: string): string | null {
+  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  const clock = /^(\d{2}):(\d{2})$/.exec(time);
+  if (date === null || clock === null) {
+    return null;
+  }
+  const wall = Date.UTC(Number(date[1]), Number(date[2]) - 1, Number(date[3]), Number(clock[1]), Number(clock[2]));
+  if (Number.isNaN(wall)) {
+    return null;
+  }
+  // Se resta el desfase de la zona en ese momento; se corrige una vez por si el desfase cambia cerca del instante.
+  const first = wall - businessOffsetMinutes(new Date(wall)) * MINUTE_MS;
+  const instant = wall - businessOffsetMinutes(new Date(first)) * MINUTE_MS;
+  return new Date(instant).toISOString();
+}

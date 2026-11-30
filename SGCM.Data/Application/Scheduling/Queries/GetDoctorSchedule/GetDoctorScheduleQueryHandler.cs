@@ -34,7 +34,7 @@ internal sealed class GetDoctorScheduleQueryHandler(
         if (doctorId is null) return DoctorErrors.NotFound;
 
         var patientName = string.IsNullOrWhiteSpace(query.PatientName) ? null : query.PatientName.Trim();
-        var filter = new DoctorScheduleFilter(query.Status, query.From, query.To, patientName, query.Sort);
+        var filter = new DoctorScheduleFilter(query.Statuses ?? [], query.From, query.To, patientName, query.Sort);
 
         return await reader.ListAsync(doctorId.Value, filter, query.PageNumber, query.PageSize, cancellationToken);
     }

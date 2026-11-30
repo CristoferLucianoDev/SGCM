@@ -202,10 +202,13 @@ public sealed class DoctorAppointmentsController : ApiControllerBase
 
         return result.IsSuccess ? NoContent() : ErrorResult(result.Error);
     }
-    /// <summary>Agenda paginada del médico autenticado: sus citas pendientes y confirmadas.</summary>
+    /// <summary>Lista paginada de las citas del médico autenticado: por defecto, su agenda de pendientes y confirmadas.</summary>
     /// <remarks>
     /// Los filtros por estado, rango de fechas locales y nombre del paciente (parcial, sin mayúsculas ni tildes) se
-    /// combinan. Ordena por fecha en el sentido pedido.
+    /// combinan. Ordena por fecha en el sentido pedido. El estado se envía por nombre, sin distinguir mayúsculas, y
+    /// puede repetirse (<c>?status=pending&amp;status=confirmed</c>): admite pending, confirmed y completed. Sin estado
+    /// devuelve solo las pendientes y las confirmadas. 400 con code responde Appointment.InvalidScheduleStatus si
+    /// pide otro estado, además de los errores de página, fechas y orden.
     /// </remarks>
     [HttpGet]
     [Authorize(Roles = nameof(UserRole.Doctor))]
@@ -244,8 +247,12 @@ public sealed class DoctorAppointmentsController : ApiControllerBase
         return result.IsSuccess ? Ok(result.Value.ToCalendarResponse()) : ErrorResult(result.Error);
     }
 
-    /// <summary>Detalle de una cita propia con el motivo de consulta y el contacto del paciente.</summary>
-    /// <remarks>Una cita de otro médico, o que ya no está en la agenda, responde 404.</remarks>
+    /// <summary>Detalle de una cita propia con el motivo de consulta, el contacto del paciente y lo que el médico puede hacer.</summary>
+    /// <remarks>
+    /// Devuelve cualquier cita del médico autenticado, en cualquier estado: pendiente, confirmada, completada, cancelada
+    /// o rechazada. Incluye las acciones permitidas, si cancelar exige un motivo extendido y el plazo para confirmar.
+    /// Una cita de otro médico, o inexistente, responde 404.
+    /// </remarks>
     [HttpGet("{id:int}")]
     [Authorize(Roles = nameof(UserRole.Doctor))]
     [ProducesResponseType(typeof(DoctorAppointmentDetailResponse), StatusCodes.Status200OK)]

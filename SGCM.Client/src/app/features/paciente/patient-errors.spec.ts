@@ -93,7 +93,19 @@ describe('toTimelineEntry', () => {
     });
 
     expect(entry.time).toBe('10:00 a 12:00');
-    expect(entry.record).toEqual({ diagnosis: 'Hipertensión', treatment: 'Sin dato.', notes: 'Sin dato.', previousVersions: 0 });
+    expect(entry.record).toEqual({ diagnosis: 'Hipertensión', treatment: 'Sin dato.', notes: 'Sin dato.', previousVersions: [] });
+  });
+
+  it('trae las versiones anteriores con su fecha, para el médico que atendió la cita', () => {
+    const entry = toTimelineEntry({
+      ...base, hasMedicalRecord: true,
+      currentVersion: { id: 2, diagnosis: 'Hipertensión grado 1', treatment: null, notes: null, createdAt: base.startsAt },
+      previousVersions: [{ id: 1, diagnosis: 'Presión elevada', treatment: 'Dieta', notes: null, createdAt: '2026-12-04T15:30:00Z' }],
+    });
+
+    expect(entry.record?.previousVersions).toEqual([
+      { when: '4 dic 2026, 11:30', diagnosis: 'Presión elevada', treatment: 'Dieta', notes: 'Sin dato.' },
+    ]);
   });
 
   it('una consulta sin registro clínico queda sin registro', () => {

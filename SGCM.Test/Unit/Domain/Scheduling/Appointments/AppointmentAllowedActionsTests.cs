@@ -27,7 +27,10 @@ public sealed class AppointmentAllowedActionsTests
         [AppointmentAction.Cancel, AppointmentAction.Reschedule, AppointmentAction.ChangeDoctor];
 
     private static readonly AppointmentAction[] PatientOnlyOwnActions =
-        [AppointmentAction.Confirm, AppointmentAction.Reject, AppointmentAction.Extend, AppointmentAction.Complete];
+    [
+        AppointmentAction.Confirm, AppointmentAction.Reject, AppointmentAction.Extend, AppointmentAction.Complete,
+        AppointmentAction.RecordMedicalHistory, AppointmentAction.ScheduleReminder
+    ];
 
     [Theory]
     [InlineData(ThreeDaysHours)]
@@ -107,40 +110,120 @@ public sealed class AppointmentAllowedActionsTests
         allowed.Actions.ShouldBe(new[] { AppointmentAction.Cancel, AppointmentAction.Reschedule });
     }
 
+    // La cita confirmada admite recordatorios desde que se confirma; el registro clínico espera a que empiece.
     [Fact]
-    public void El_medico_con_una_cita_confirmada_con_tiempo_puede_cancelar_y_reprogramar()
+    public void El_medico_con_una_cita_confirmada_con_tiempo_puede_cancelar_reprogramar_y_programar_un_recordatorio()
     {
         var allowed = Allowed(AppointmentStatus.Confirmed, AppointmentParticipant.Doctor, HoursBefore(ThreeDaysHours));
 
-        allowed.Actions.ShouldBe(new[] { AppointmentAction.Cancel, AppointmentAction.Reschedule });
+        allowed.Actions.ShouldBe(new[]
+        {
+            AppointmentAction.Cancel, AppointmentAction.Reschedule, AppointmentAction.ScheduleReminder
+        });
     }
 
     [Fact]
-    public void El_medico_con_una_cita_confirmada_en_curso_puede_cancelar_extender_y_completar()
+    public void El_medico_con_una_cita_confirmada_en_curso_puede_cancelar_extender_completar_registrar_y_programar_un_recordatorio()
     {
         var allowed = Allowed(
             AppointmentStatus.Confirmed, AppointmentParticipant.Doctor, StartsAt.AddHours(HoursIntoTheAppointment));
 
-        allowed.Actions.ShouldBe(new[] { AppointmentAction.Cancel, AppointmentAction.Extend, AppointmentAction.Complete });
+        allowed.Actions.ShouldBe(new[]
+        {
+            AppointmentAction.Cancel, AppointmentAction.Extend, AppointmentAction.Complete,
+            AppointmentAction.RecordMedicalHistory, AppointmentAction.ScheduleReminder
+        });
     }
 
     [Fact]
-    public void El_medico_con_una_cita_confirmada_ya_terminada_solo_puede_cancelar()
+    public void El_medico_con_una_cita_confirmada_ya_terminada_puede_cancelar_registrar_y_programar_un_recordatorio()
     {
         var endsAt = StartsAt.AddHours(AppointmentMother.DurationHours);
 
         var allowed = Allowed(AppointmentStatus.Confirmed, AppointmentParticipant.Doctor, endsAt);
 
-        allowed.Actions.ShouldBe(new[] { AppointmentAction.Cancel });
+        allowed.Actions.ShouldBe(new[]
+        {
+            AppointmentAction.Cancel, AppointmentAction.RecordMedicalHistory, AppointmentAction.ScheduleReminder
+        });
     }
 
     [Theory]
     [InlineData(AppointmentStatus.Rejected)]
     [InlineData(AppointmentStatus.Cancelled)]
-    [InlineData(AppointmentStatus.Completed)]
-    public void El_medico_no_tiene_acciones_en_una_cita_en_estado_final(AppointmentStatus status)
+    public void El_medico_no_tiene_acciones_en_una_cita_rechazada_o_cancelada(AppointmentStatus status)
     {
         Allowed(status, AppointmentParticipant.Doctor, HoursBefore(ThreeDaysHours)).Actions.ShouldBeEmpty();
+        Allowed(status, AppointmentParticipant.Doctor, StartsAt.AddHours(HoursIntoTheAppointment)).Actions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void El_medico_con_una_cita_completada_que_ya_empezo_puede_registrar_y_programar_un_recordatorio()
+    {
+        var allowed = Allowed(
+            AppointmentStatus.Completed, AppointmentParticipant.Doctor, StartsAt.AddHours(HoursIntoTheAppointment));
+
+        allowed.Actions.ShouldBe(new[]
+        {
+            AppointmentAction.RecordMedicalHistory, AppointmentAction.ScheduleReminder
+        });
+    }
+
+    [Fact]
+    public void El_registro_clinico_se_ofrece_desde_el_instante_en_que_empieza_la_cita_y_no_antes()
+    {
+        Allowed(AppointmentStatus.Confirmed, AppointmentParticipant.Doctor, StartsAt.AddSeconds(-1))
+            .Actions.ShouldNotContain(AppointmentAction.RecordMedicalHistory);
+        Allowed(AppointmentStatus.Confirmed, AppointmentParticipant.Doctor, StartsAt)
+            .Actions.ShouldContain(AppointmentAction.RecordMedicalHistory);
+    }
+
+    [Theory]
+    [InlineData(AppointmentStatus.Pending)]
+    [InlineData(AppointmentStatus.Rejected)]
+    [InlineData(AppointmentStatus.Cancelled)]
+    public void Una_cita_pendiente_rechazada_o_cancelada_no_ofrece_registro_clinico_ni_recordatorio(AppointmentStatus status)
+    {
+        var allowed = Allowed(status, AppointmentParticipant.Doctor, StartsAt.AddHours(HoursIntoTheAppointment));
+
+        allowed.Actions.ShouldNotContain(AppointmentAction.RecordMedicalHistory);
+        allowed.Actions.ShouldNotContain(AppointmentAction.ScheduleReminder);
+    }
+
+    // Una sola regla: lo que ofrece GetAllowedActions es exactamente lo que aceptan las comprobaciones que usan los
+    // comandos CreateMedicalRecordVersionCommand y ScheduleReminderCommand.
+    [Theory]
+    [InlineData(AppointmentStatus.Pending, -1)]
+    [InlineData(AppointmentStatus.Pending, 1)]
+    [InlineData(AppointmentStatus.Confirmed, -1)]
+    [InlineData(AppointmentStatus.Confirmed, 1)]
+    [InlineData(AppointmentStatus.Completed, -1)]
+    [InlineData(AppointmentStatus.Completed, 1)]
+    [InlineData(AppointmentStatus.Rejected, 1)]
+    [InlineData(AppointmentStatus.Cancelled, 1)]
+    public void Las_acciones_coinciden_con_las_comprobaciones_de_los_comandos(AppointmentStatus status, int hoursFromStart)
+    {
+        var appointment = AppointmentMother.InStatus(status);
+        var now = StartsAt.AddHours(hoursFromStart);
+
+        var actions = appointment.GetAllowedActions(AppointmentParticipant.Doctor, now, AppointmentMother.Rules).Actions;
+
+        actions.Contains(AppointmentAction.RecordMedicalHistory)
+            .ShouldBe(appointment.EnsureClinicalRecordAllowed(appointment.DoctorId, now).IsSuccess);
+        actions.Contains(AppointmentAction.ScheduleReminder)
+            .ShouldBe(SGCM.Data.Domain.Messaging.Reminders.Reminder.EnsureAppointmentEligible(status).IsSuccess);
+    }
+
+    [Theory]
+    [InlineData(AppointmentStatus.Pending)]
+    [InlineData(AppointmentStatus.Confirmed)]
+    [InlineData(AppointmentStatus.Completed)]
+    public void El_paciente_nunca_puede_registrar_historial_ni_programar_recordatorios(AppointmentStatus status)
+    {
+        var allowed = Allowed(status, AppointmentParticipant.Patient, StartsAt.AddHours(HoursIntoTheAppointment));
+
+        allowed.Actions.ShouldNotContain(AppointmentAction.RecordMedicalHistory);
+        allowed.Actions.ShouldNotContain(AppointmentAction.ScheduleReminder);
     }
 
     [Fact]

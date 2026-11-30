@@ -1,41 +1,36 @@
 <div class="panel cal-wrap">
   <div class="cal-toolbar">
     <div class="row">
-      <button type="button" class="icon-btn" aria-label="Semana anterior" (click)="navigate.emit(-1)"><svg aria-hidden="true"><use href="#i-left" /></svg></button>
-      <button type="button" class="icon-btn" aria-label="Semana siguiente" (click)="navigate.emit(1)"><svg aria-hidden="true"><use href="#i-right" /></svg></button>
+      <button type="button" class="icon-btn" [attr.aria-label]="previousLabel()" (click)="navigate.emit(-1)"><svg aria-hidden="true"><use href="#i-left" /></svg></button>
+      <button type="button" class="icon-btn" [attr.aria-label]="nextLabel()" (click)="navigate.emit(1)"><svg aria-hidden="true"><use href="#i-right" /></svg></button>
       <button type="button" class="btn btn-ghost btn-sm" (click)="navigate.emit(0)">Hoy</button>
       <span class="range" aria-live="polite">{{ rangeLabel() }}</span>
     </div>
-    <app-segmented label="Vista" [options]="modeOptions" [(value)]="mode" />
+    @if (!compact()) {
+      <app-segmented label="Vista" [options]="modeOptions" [(value)]="mode" />
+    }
   </div>
 
   <div class="cal-scroll">
-    <div class="cal" [class.day-mode]="mode() === 'day'" [class.is-skel]="loading()" [attr.aria-busy]="loading()">
+    <div
+      class="cal" [class.day-mode]="effectiveMode() === 'day'" [class.is-skel]="loading()" [attr.aria-busy]="loading()"
+      [style.--days]="visibleDays().length" [style.--first]="firstHour()" [style.--hours]="hours()"
+    >
       <div class="cal-head"></div>
-      @for (day of days(); track day.dom) {
-        <div class="cal-head" [class.is-today]="day.today">
-          <div class="dow">{{ day.dow }}</div>
-          <div class="dom">{{ day.dom }}</div>
+      @for (item of visibleDays(); track item.day.key) {
+        <div class="cal-head" [class.is-today]="item.day.today">
+          <div class="dow">{{ item.day.dow }}</div>
+          <div class="dom">{{ item.day.dom }}</div>
         </div>
       }
       <div class="cal-times">
-        @for (hour of hourLabels; track hour.index) {
+        @for (hour of hourLabels(); track hour.index) {
           <span [style.top]="'calc(' + hour.index + ' * var(--row))'">{{ hour.text }}</span>
         }
       </div>
-      @for (day of days(); track day.dom; let dayIndex = $index) {
-        <div class="cal-day" [class.is-today]="day.today" [class.is-locked]="isLocked(dayIndex)">
-          @if (isLockNote(dayIndex)) {
-            <span class="lock-note">{{ lockNote() }}</span>
-          }
-          @for (block of availabilityOf(dayIndex); track $index) {
-            <div class="avail" [class.closed]="block.closed" [style.--s]="block.start" [style.--d]="block.duration">
-              @if (block.label) {
-                <span class="avail-label">{{ block.label }}</span>
-              }
-            </div>
-          }
-          @for (event of eventsOf(dayIndex); track $index) {
+      @for (item of visibleDays(); track item.day.key) {
+        <div class="cal-day" [class.is-today]="item.day.today">
+          @for (event of eventsOf(item.index); track event.id) {
             <button
               type="button"
               class="ev {{ statusClass(event) }}"
@@ -43,17 +38,17 @@
               [style.--s]="event.start"
               [style.--d]="event.duration"
               [attr.aria-label]="eventLabel(event)"
-              (click)="eventSelected.emit(event.detail)"
+              (click)="eventSelected.emit(event.id)"
             >
               @if (isLive(event)) {
                 <span class="live">En consulta</span>
               }
-              <strong>{{ event.detail.title }}</strong>
-              <span>{{ event.detail.specialty }}</span>
+              <strong>{{ event.title }}</strong>
+              <span>{{ event.specialty }}</span>
               <span class="t">{{ timeRange(event) }}</span>
             </button>
           }
-          @if (day.today && nowHour() !== null) {
+          @if (item.day.today && nowHour() !== null) {
             <div class="now" [style.--s]="nowHour()" [attr.title]="nowLabel()"></div>
           }
         </div>

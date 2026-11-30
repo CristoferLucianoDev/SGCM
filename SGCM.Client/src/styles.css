@@ -115,7 +115,8 @@ textarea.input:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(14, 107
 .switch input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Tablas: en celular conservan sus columnas y se desplazan dentro de su contenedor. */
-.table-wrap { overflow-x: auto; }
+/* Posicionada: el texto .sr de las acciones se ubica dentro de ella y no estira el ancho de la página. */
+.table-wrap { overflow-x: auto; position: relative; }
 table { width: 100%; border-collapse: collapse; font-size: .94rem; }
 th { text-align: left; font-size: .82rem; color: var(--ink-soft); font-weight: 700; padding: .75rem 1rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
 td { padding: .8rem 1rem; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }

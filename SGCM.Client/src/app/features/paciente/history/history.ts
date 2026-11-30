@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { formatShortDate, formatTimeRange } from '../../../core/time/business-time';
+import { formatShortDate, formatTime, formatTimeRange } from '../../../core/time/business-time';
 import { ApiErrorService } from '../../../core/http/api-error.service';
 import { HistoryTimeline } from '../../../shared/history-timeline/history-timeline';
 import { HistoryEntry } from '../../../shared/history-timeline/history-entry';
@@ -23,7 +23,12 @@ export function toTimelineEntry(entry: MedicalHistoryEntry): HistoryEntry {
             diagnosis: version.diagnosis ?? NO_TEXT,
             treatment: version.treatment ?? NO_TEXT,
             notes: version.notes ?? NO_TEXT,
-            previousVersions: entry.previousVersions.length,
+            previousVersions: entry.previousVersions.map((previous) => ({
+              when: `${formatShortDate(previous.createdAt)}, ${formatTime(previous.createdAt)}`,
+              diagnosis: previous.diagnosis ?? NO_TEXT,
+              treatment: previous.treatment ?? NO_TEXT,
+              notes: previous.notes ?? NO_TEXT,
+            })),
           }
         : null,
   };

@@ -42,7 +42,7 @@ public sealed class Reminder : AggregateRoot
     /// </summary>
     /// <returns>Éxito, o <see cref="ReminderErrors.AppointmentNotEligible"/>.</returns>
     public static Result EnsureAppointmentEligible(AppointmentStatus status) =>
-        status is AppointmentStatus.Confirmed or AppointmentStatus.Completed
+        Appointment.StatusAllowsReminders(status)
             ? Result.Success()
             : ReminderErrors.AppointmentNotEligible;
 

@@ -1,35 +1,33 @@
-import { AppointmentDetail } from '../appointment-drawer/appointment-detail';
+import { AppointmentStatus } from '../status/appointment-status';
 
-/** Día visible de la semana, de lunes a sábado. */
+/** Día visible del calendario. `key` es la fecha del negocio (`yyyy-MM-dd`). */
 export interface CalendarDay {
+  readonly key: string;
   readonly dow: string;
   readonly dom: number;
   readonly long: string;
-  readonly today?: boolean;
+  readonly today: boolean;
 }
 
 /** Cita ubicada en la cuadrícula. `start` y `duration` están en horas decimales (10.5 = 10:30). */
 export interface CalendarEvent {
+  readonly id: number;
+  /** Posición del día dentro de `days`. */
   readonly day: number;
   readonly start: number;
   readonly duration: number;
-  readonly detail: AppointmentDetail;
-}
-
-/** Bloque de disponibilidad del médico; `closed` lo marca como cerrado. */
-export interface CalendarAvailability {
-  readonly day: number;
-  readonly start: number;
-  readonly duration: number;
-  readonly closed?: boolean;
-  readonly label?: string;
+  readonly title: string;
+  readonly specialty: string;
+  readonly status: AppointmentStatus;
+  /** La consulta está en curso ahora mismo. */
+  readonly live: boolean;
 }
 
 export type CalendarMode = 'day' | 'week';
 
-/** Primera hora que dibuja la cuadrícula; los eventos se ubican restando este valor. */
-export const CALENDAR_FIRST_HOUR = 7;
-export const CALENDAR_HOURS = 12;
+/** Rango de horas que dibuja la cuadrícula por defecto (de 7:00 a 19:00). */
+export const CALENDAR_DEFAULT_FIRST_HOUR = 7;
+export const CALENDAR_DEFAULT_HOURS = 12;
 
 /** Formatea una hora decimal como "9:30". */
 export function formatHour(hour: number): string {

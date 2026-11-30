@@ -24,5 +24,11 @@ public enum AppointmentAction
     Extend,
 
     /// <summary>Completar una cita en curso.</summary>
-    Complete
+    Complete,
+
+    /// <summary>Registrar información clínica de la cita; solo la ofrece al médico de la cita.</summary>
+    RecordMedicalHistory,
+
+    /// <summary>Programar un recordatorio manual para el paciente; solo la ofrece al médico de la cita.</summary>
+    ScheduleReminder
 }

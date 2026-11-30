@@ -26,6 +26,8 @@ public static class PatientAppointmentMapper
     private const string RejectActionText = "reject";
     private const string ExtendActionText = "extend";
     private const string CompleteActionText = "complete";
+    private const string RecordMedicalHistoryActionText = "recordMedicalHistory";
+    private const string ScheduleReminderActionText = "scheduleReminder";
 
     /// <summary>
     /// Convierte los parámetros del historial en la consulta; el filtro de estado pasa al estado del dominio
@@ -130,7 +132,7 @@ public static class PatientAppointmentMapper
             detail.DoctorProfile?.ToResponse());
     }
 
-    private static AppointmentStatus ToDomainStatus(AppointmentStatusFilter filter) => filter switch
+    internal static AppointmentStatus ToDomainStatus(AppointmentStatusFilter filter) => filter switch
     {
         AppointmentStatusFilter.Pending => AppointmentStatus.Pending,
         AppointmentStatusFilter.Confirmed => AppointmentStatus.Confirmed,
@@ -141,7 +143,7 @@ public static class PatientAppointmentMapper
             nameof(ListPatientAppointmentsRequest.Status), filter, "El estado no es válido.")
     };
 
-    private static string ToActionText(AppointmentAction action) => action switch
+    internal static string ToActionText(AppointmentAction action) => action switch
     {
         AppointmentAction.Cancel => CancelActionText,
         AppointmentAction.Reschedule => RescheduleActionText,
@@ -150,6 +152,8 @@ public static class PatientAppointmentMapper
         AppointmentAction.Reject => RejectActionText,
         AppointmentAction.Extend => ExtendActionText,
         AppointmentAction.Complete => CompleteActionText,
+        AppointmentAction.RecordMedicalHistory => RecordMedicalHistoryActionText,
+        AppointmentAction.ScheduleReminder => ScheduleReminderActionText,
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, "La acción no es válida.")
     };
 

@@ -2,7 +2,7 @@
   <app-skeleton-rows [count]="3" [avatar]="false" />
 } @else {
   <ul class="timeline">
-    @for (entry of entries(); track entry.when) {
+    @for (entry of entries(); track $index) {
       <li>
         <div class="when">{{ entry.when }}<span>{{ entry.time }}</span></div>
         <div>
@@ -14,10 +14,17 @@
               <dt>Tratamiento</dt><dd>{{ record.treatment }}</dd>
               <dt>Notas</dt><dd>{{ record.notes }}</dd>
             </dl>
-            @if (record.previousVersions > 0) {
+            @if (record.previousVersions.length > 0) {
               <details class="versions">
-                <summary>Ver {{ record.previousVersions }} versión anterior</summary>
-                <dl class="record"><dt>Diagnóstico</dt><dd>Presión arterial elevada.</dd></dl>
+                <summary>Ver {{ record.previousVersions.length }} {{ record.previousVersions.length === 1 ? 'versión anterior' : 'versiones anteriores' }}</summary>
+                @for (version of record.previousVersions; track $index) {
+                  <dl class="record">
+                    <dt>Registrada</dt><dd>{{ version.when }}</dd>
+                    <dt>Diagnóstico</dt><dd>{{ version.diagnosis }}</dd>
+                    <dt>Tratamiento</dt><dd>{{ version.treatment }}</dd>
+                    <dt>Notas</dt><dd>{{ version.notes }}</dd>
+                  </dl>
+                }
               </details>
             }
           } @else {
