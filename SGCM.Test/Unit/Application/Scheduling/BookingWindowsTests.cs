@@ -7,7 +7,22 @@ namespace SGCM.Test.Unit.Application.Scheduling;
 
 public sealed class BookingWindowsTests
 {
-    private const string HavanaTimeZone = "America/Havana";
+    // Zona propia: UTC-5 y, el domingo 14 de marzo de 2027 a las 00:00, el reloj pasa a las 01:00 (UTC-4).
+    // No usa los datos horarios del sistema, que difieren entre Windows y Linux.
+    private static readonly TimeZoneInfo MidnightGapZone = TimeZoneInfo.CreateCustomTimeZone(
+        "Pruebas/SaltoEnMedianoche",
+        TimeSpan.FromHours(-5),
+        "Pruebas salto en medianoche",
+        "Hora estandar de pruebas",
+        "Hora de verano de pruebas",
+        [
+            TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+                new DateTime(2027, 1, 1),
+                new DateTime(2027, 12, 31),
+                TimeSpan.FromHours(1),
+                TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 0, 0, 0), 3, 14),
+                TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 1, 0, 0), 11, 7))
+        ]);
 
     private static readonly BusinessCalendar SantoDomingo = BusinessCalendar.ForTimeZone(DoctorAvailabilitySeriesMother.TimeZone);
 
@@ -99,10 +114,10 @@ public sealed class BookingWindowsTests
     [Fact]
     public void ForPatient_si_la_medianoche_no_existe_empieza_en_la_primera_hora_local_que_existe()
     {
-        // En La Habana el reloj pasa de las 00:00 a las 01:00 el domingo 14 de marzo de 2027 (UTC-5 a UTC-4),
+        // En la zona de prueba el reloj pasa de las 00:00 a las 01:00 el domingo 14 de marzo de 2027 (UTC-5 a UTC-4),
         // así que ese día no hay 00:00 y la primera hora local es la 01:00, es decir, las 05:00 UTC.
         // Miércoles 10 de marzo de 2027 a las 12:00 locales (UTC-5, 17:00 UTC) + 4 días = 14 de marzo.
-        var havana = BusinessCalendar.ForTimeZone(HavanaTimeZone);
+        var havana = BusinessCalendar.ForZone(MidnightGapZone);
         var now = new DateTimeOffset(2027, 3, 10, 17, 0, 0, TimeSpan.Zero);
 
         var window = BookingWindows.ForPatient(now, havana, Options);
@@ -115,13 +130,13 @@ public sealed class BookingWindowsTests
     [Fact]
     public void ForPatient_si_la_medianoche_del_fin_no_existe_termina_en_la_primera_hora_local_que_existe()
     {
-        // Hoy 10 de marzo de 2027 (La Habana) con un horizonte de 3 días: el día del horizonte es el 13 y el fin
+        // Hoy 10 de marzo de 2027 (zona de prueba) con un horizonte de 3 días: el día del horizonte es el 13 y el fin
         // cae el 14 de marzo, que no tiene 00:00. La antelación de 1 día empieza el 11 de marzo a las 00:00
         // locales (UTC-5, 05:00 UTC).
-        var havana = BusinessCalendar.ForTimeZone(HavanaTimeZone);
+        var havana = BusinessCalendar.ForZone(MidnightGapZone);
         var options = new SchedulingOptions
         {
-            TimeZone = HavanaTimeZone,
+            TimeZone = MidnightGapZone.Id,
             MinimumBookingLeadDays = 1,
             BookingHorizonDays = 3
         };

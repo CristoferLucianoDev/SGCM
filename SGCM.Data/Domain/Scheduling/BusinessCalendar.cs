@@ -47,6 +47,13 @@ public sealed class BusinessCalendar
             : throw new ArgumentException($"La zona horaria '{timeZoneId}' no existe.", nameof(timeZoneId));
     }
 
+    /// <summary>Calendario sobre una zona ya construida, para pruebas con reglas horarias propias.</summary>
+    internal static BusinessCalendar ForZone(TimeZoneInfo zone)
+    {
+        ArgumentNullException.ThrowIfNull(zone);
+        return new BusinessCalendar(zone, zone.Id);
+    }
+
     /// <summary>El mismo instante con el desfase de la zona horaria.</summary>
     public DateTimeOffset ToLocal(DateTimeOffset instant) => TimeZoneInfo.ConvertTime(instant, _zone);
 
