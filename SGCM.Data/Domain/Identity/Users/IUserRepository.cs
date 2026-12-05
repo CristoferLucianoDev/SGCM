@@ -58,6 +58,17 @@ public interface IUserRepository : IRepository<User>
     Task<User?> GetBySessionRefreshTokenHashForUpdateAsync(string refreshTokenHash, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reserva el número del siguiente médico automático: el mayor número de los correos
+    /// <c>medicoN@sgcm.com.do</c> existentes más uno, o 1 si no hay ninguno. Antes toma un bloqueo
+    /// de la transacción, que se libera al terminar, para que dos altas simultáneas no reciban el
+    /// mismo número: la segunda espera a que la primera confirme y ya ve su cuenta.
+    /// </summary>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>El número que debe usar la cuenta nueva.</returns>
+    /// <exception cref="InvalidOperationException">Si no hay una transacción activa.</exception>
+    Task<int> ReserveNextAutomaticDoctorNumberAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Borra las cuentas sin confirmar que no tienen ningún token de confirmación vigente
     /// en <paramref name="now"/>. Salta los usuarios cuya fila está bloqueada por otra
     /// transacción; la siguiente pasada los vuelve a evaluar.

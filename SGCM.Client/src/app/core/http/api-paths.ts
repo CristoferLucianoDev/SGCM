@@ -57,6 +57,12 @@ export const INSURERS_API = {
   byId: (id: number): string => `${CATALOG_API.insuranceProviders}/${id}`,
 } as const;
 
+/** Alta de cuentas de médico por el administrador. */
+export const DOCTOR_ACCOUNTS_API = {
+  automatic: '/api/doctor-accounts/automatic',
+  manual: '/api/doctor-accounts/manual',
+} as const;
+
 /** Citas, horarios y perfil del paciente autenticado. */
 export const PATIENT_API = {
   profile: '/api/patients/me',
