@@ -6,7 +6,7 @@ import { UserRole } from './session.models';
 /** Primer segmento de las URLs que exigen sesión. Sirve para distinguirlas de una URL inexistente. */
 export const PROTECTED_PATHS: ReadonlySet<string> = new Set([
   'inicio', 'citas', 'historial', 'perfil', 'cambiar-clave', 'agendar',
-  'disponibilidad', 'reportes', 'recordatorios', 'seguros',
+  'disponibilidad', 'reportes', 'recordatorios', 'medicos', 'seguros',
 ]);
 
 /**

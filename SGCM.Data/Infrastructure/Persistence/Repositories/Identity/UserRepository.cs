@@ -10,6 +10,9 @@ internal sealed class UserRepository(AppDbContext context) : IUserRepository
     // Clave foránea sombra de tokens y sesiones; debe coincidir con HasForeignKey en UserConfiguration.
     private const string UserIdProperty = "UserId";
 
+    // Clave del bloqueo de asesoría que serializa el cálculo del número del médico automático.
+    private const long AutomaticDoctorNumberLockKey = 0x5347434D_444F4301; // "SGCM" "DOC" 1
+
     public Task<User?> GetByEmailAsync(Email email, CancellationToken cancellationToken) =>
         UsersWithChildren()
             .SingleOrDefaultAsync(user => user.Email == email, cancellationToken);
@@ -97,6 +100,28 @@ internal sealed class UserRepository(AppDbContext context) : IUserRepository
 
         return await UsersWithChildren()
             .SingleOrDefaultAsync(user => user.Id == userId, cancellationToken);
+    }
+
+    public async Task<int> ReserveNextAutomaticDoctorNumberAsync(CancellationToken cancellationToken)
+    {
+        EnsureTransaction();
+
+        // El bloqueo de asesoría es de la transacción: se libera al confirmar o revertir. Sin él, dos
+        // altas simultáneas leerían el mismo máximo y la segunda chocaría con el índice único del correo.
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock({AutomaticDoctorNumberLockKey})",
+            cancellationToken);
+
+        // La consulta corre después del bloqueo, así que en READ COMMITTED ve la cuenta que acaba de
+        // confirmar la transacción que lo tenía tomado.
+        var numbers = await context.Database
+            .SqlQuery<int>($"""
+                SELECT COALESCE(MAX(CAST(substring(email FROM {AutomaticDoctorAccount.EmailPattern}) AS integer)), 0) + 1 AS "Value"
+                FROM app."user"
+                """)
+            .ToListAsync(cancellationToken);
+
+        return numbers.Single();
     }
 
     public async Task<int> DeleteExpiredPendingRegistrationsAsync(DateTimeOffset now, CancellationToken cancellationToken)

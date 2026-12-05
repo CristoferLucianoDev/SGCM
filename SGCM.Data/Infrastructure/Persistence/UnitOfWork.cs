@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using SGCM.Data.Application.Abstractions.Persistence;
 using SGCM.Data.Domain.Common;
+using SGCM.Data.Domain.Identity.Users;
 using SGCM.Data.Domain.People.Doctors;
 using SGCM.Data.Domain.People.InsuranceProviders;
 using SGCM.Data.Domain.People.Patients;
@@ -36,6 +37,7 @@ internal sealed class UnitOfWork(AppDbContext context, DomainEventsQueue queue, 
     // tabla y nombre para no traducir por error una violación de otra tabla.
     private static readonly Dictionary<(string? Schema, string? Table, string Constraint), Error> UniqueConflicts = new()
     {
+        [("app", "user", "uq_user_email")] = UserErrors.EmailAlreadyInUse,
         [("people", "specialty", "uq_specialty_name")] = SpecialtyErrors.NameAlreadyInUse,
         [("people", "patient", "uq_patient_user_id")] = PatientErrors.ProfileAlreadyExists,
         [("people", "doctor", "uq_doctor_user_id")] = DoctorErrors.ProfileAlreadyExists,
