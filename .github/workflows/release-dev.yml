@@ -1,5 +1,9 @@
-name: SGCM CD
+name: Release Desarrollo
 
+run-name: Desplegar a Desarrollo - Release-${{ github.event.workflow_run.run_number }}
+
+# workflow_run siempre se ejecuta con el archivo de la rama por defecto (dev),
+# por eso este archivo debe existir en dev. La rama de origen se valida con head_branch.
 on:
   workflow_run:
     workflows: ["SGCM CI"]
@@ -11,16 +15,16 @@ permissions:
   actions: read
 
 jobs:
-  desarrollo:
-    name: Desplegar a Desarrollo
+  desplegar:
+    name: Desarrollo
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'dev'
     environment:
       name: Desarrollo
 
     steps:
       - name: Descargar artefacto del build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           name: SGCM.Web
           path: publish/SGCM.Web
@@ -54,3 +58,27 @@ jobs:
             --title "Desarrollo ${RUN_NUMBER}" \
             --notes "Build ${RUN_NUMBER} de dev, commit ${HEAD_SHA}" \
             --prerelease
+
+      - name: Resumen del despliegue
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          ACTOR: ${{ github.event.workflow_run.actor.login }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "## Despliegue a Desarrollo"
+            echo ""
+            echo "| Campo | Valor |"
+            echo "|---|---|"
+            echo "| Estado | ${JOB_STATUS} |"
+            echo "| Artefacto | SGCM.Web (build ${RUN_NUMBER}) |"
+            echo "| Rama de origen | dev |"
+            echo "| Commit | ${HEAD_SHA} |"
+            echo "| Disparado por | ${ACTOR} |"
+            echo "| Environment | Desarrollo |"
+            echo "| Release | desarrollo-${RUN_NUMBER} |"
+          } >> "$GITHUB_STEP_SUMMARY"
