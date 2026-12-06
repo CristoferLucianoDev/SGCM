@@ -1,0 +1,87 @@
+name: Release QA
+
+run-name: Desplegar a QA - Release-${{ github.event.workflow_run.run_number }}
+
+# workflow_run siempre se ejecuta con el archivo de la rama por defecto (dev),
+# por eso este archivo debe existir en dev. La rama de origen se valida con head_branch.
+on:
+  workflow_run:
+    workflows: ["SGCM CI"]
+    types: [completed]
+    branches: [qa]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  desplegar:
+    name: QA
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'qa'
+    environment:
+      name: QA
+
+    steps:
+      - name: Descargar artefacto del build
+        uses: actions/download-artifact@v5
+        with:
+          name: SGCM.Web
+          path: publish/SGCM.Web
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verificar contenido del paquete
+        run: |
+          test -f publish/SGCM.Web/SGCM.Web.dll
+          test -f publish/SGCM.Web/SGCM.Web.runtimeconfig.json
+          echo "Paquete SGCM.Web verificado"
+          ls publish/SGCM.Web | head -n 20
+
+      - name: Empaquetar release
+        env:
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+        run: |
+          cd publish/SGCM.Web
+          zip -r "../../SGCM.Web-${RUN_NUMBER}.zip" .
+
+      - name: Publicar GitHub Release de QA
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          gh release create "qa-${RUN_NUMBER}" "SGCM.Web-${RUN_NUMBER}.zip" \
+            --repo "${REPO}" \
+            --target "${HEAD_SHA}" \
+            --title "QA ${RUN_NUMBER}" \
+            --notes "Build ${RUN_NUMBER} de qa, commit ${HEAD_SHA}" \
+            --prerelease
+
+      - name: Resumen del despliegue
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          ACTOR: ${{ github.event.workflow_run.actor.login }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "## Despliegue a QA"
+            echo ""
+            echo "| Campo | Valor |"
+            echo "|---|---|"
+            echo "| Estado | ${JOB_STATUS} |"
+            echo "| Artefacto | SGCM.Web (build ${RUN_NUMBER}) |"
+            echo "| Rama de origen | qa |"
+            echo "| Commit | ${HEAD_SHA} |"
+            echo "| Disparado por | ${ACTOR} |"
+            echo "| Environment | QA |"
+            echo "| Release | qa-${RUN_NUMBER} |"
+            echo ""
+            echo "### Aprobacion previa al despliegue"
+            gh api "repos/${REPO}/actions/runs/${GITHUB_RUN_ID}/approvals" --jq '.[] | "- " + .user.login + " (" + .state + ") en " + (.environments | map(.name) | join(", ")) + " - " + (.comment // "")' || echo "- No se pudo leer el historial de aprobacion"
+          } >> "$GITHUB_STEP_SUMMARY"
