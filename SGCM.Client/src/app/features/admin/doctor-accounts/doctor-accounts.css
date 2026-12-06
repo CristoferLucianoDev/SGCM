@@ -1,0 +1,8 @@
+.accounts { display: grid; gap: 1.25rem; max-width: 640px; }
+.accounts app-segmented { justify-self: start; max-width: 100%; }
+.form { display: grid; gap: 1rem; }
+.credentials { display: grid; gap: 1rem; }
+.credentials dl { display: grid; gap: .75rem; margin: 0; }
+.credentials dt { font-size: .8rem; color: var(--ink-soft); }
+.credentials dd { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin: .15rem 0 0; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); }
+.credentials code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1rem; overflow-wrap: anywhere; user-select: all; }

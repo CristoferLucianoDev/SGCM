@@ -131,7 +131,7 @@ public class SpecialtyRepositoryTests(PostgresFixture database)
         });
 
     [Fact]
-    public async Task SaveChangesAsync_propaga_una_violacion_unica_de_usuarios() =>
+    public async Task SaveChangesAsync_traduce_la_violacion_unica_del_correo_de_usuarios() =>
         await InTransactionAsync(async (context, _, unitOfWork) =>
         {
             var email = Email.Create($"{Guid.NewGuid():N}@correo.com").Value;
@@ -139,12 +139,14 @@ public class SpecialtyRepositoryTests(PostgresFixture database)
             await unitOfWork.SaveChangesAsync(CancellationToken.None);
             context.Users.Add(User.CreateDoctor(email, "otro-hash-de-prueba"));
 
-            var update = await Should.ThrowAsync<DbUpdateException>(() =>
+            var conflict = await Should.ThrowAsync<PersistenceConflictException>(() =>
                 unitOfWork.SaveChangesAsync(CancellationToken.None));
 
+            conflict.Error.ShouldBe(UserErrors.EmailAlreadyInUse);
+            var update = conflict.InnerException.ShouldBeOfType<DbUpdateException>();
             var postgres = update.InnerException.ShouldBeOfType<PostgresException>();
             postgres.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
-            postgres.ConstraintName.ShouldNotBe("uq_specialty_name");
+            postgres.ConstraintName.ShouldBe("uq_user_email");
         });
 
     [Theory]

@@ -50,3 +50,10 @@ export interface InsurerForm {
 export interface CreatedResponse {
   readonly id: number;
 }
+
+/** Cuenta de médico recién creada. La contraseña temporal solo llega en esta respuesta. */
+export interface DoctorAccount {
+  readonly userId: number;
+  readonly email: string;
+  readonly temporaryPassword: string;
+}

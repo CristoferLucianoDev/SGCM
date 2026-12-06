@@ -1,0 +1,41 @@
+<div class="page-head"><div><h1>Cuentas de médico</h1></div></div>
+
+<div class="panel pad accounts">
+  <h2 class="h3">Crear cuenta de médico</h2>
+
+  <app-segmented label="Tipo de cuenta" [options]="modeOptions" [value]="mode()" (valueChange)="chooseMode($event)" />
+
+  @if (created(); as account) {
+    <div class="credentials" role="status">
+      <h3 class="h3">Cuenta creada</h3>
+      <dl>
+        <div>
+          <dt>Correo</dt>
+          <dd><code>{{ account.email }}</code><button class="btn btn-ghost btn-sm" type="button" (click)="copy(account.email, 'El correo')">Copiar<span class="sr"> correo</span></button></dd>
+        </div>
+        <div>
+          <dt>Contraseña temporal</dt>
+          <dd><code>{{ account.temporaryPassword }}</code><button class="btn btn-ghost btn-sm" type="button" (click)="copy(account.temporaryPassword, 'La contraseña')">Copiar<span class="sr"> contraseña</span></button></dd>
+        </div>
+      </dl>
+      <div class="notice notice-warn">Esta contraseña no se volverá a mostrar. El médico deberá cambiarla en su primer acceso.</div>
+      <div><button class="btn" type="button" (click)="reset()">Crear otra cuenta</button></div>
+    </div>
+  } @else {
+    <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (topError(); as message) {
+        <div class="notice notice-error" role="alert">{{ message }}</div>
+      }
+      @if (mode() === 'manual') {
+        <div class="field">
+          <label for="d-email">Correo del médico</label>
+          <input class="input" id="d-email" type="email" autocomplete="off" formControlName="email" [class.is-invalid]="emailError()" [attr.aria-invalid]="emailError() ? 'true' : null" [attr.aria-describedby]="emailError() ? 'd-email-err' : null">
+          @if (emailError(); as message) { <span class="error" id="d-email-err" role="alert">{{ message }}</span> }
+        </div>
+      }
+      <div>
+        <button appLoadingButton class="btn" type="submit" [loading]="saving()" loadingLabel="Creando cuenta">{{ mode() === 'automatic' ? 'Generar cuenta' : 'Crear cuenta' }}</button>
+      </div>
+    </form>
+  }
+</div>
