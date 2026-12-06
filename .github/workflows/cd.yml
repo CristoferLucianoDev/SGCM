@@ -1,0 +1,56 @@
+name: SGCM CD
+
+on:
+  workflow_run:
+    workflows: ["SGCM CI"]
+    types: [completed]
+    branches: [dev]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  desarrollo:
+    name: Desplegar a Desarrollo
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    environment:
+      name: Desarrollo
+
+    steps:
+      - name: Descargar artefacto del build
+        uses: actions/download-artifact@v4
+        with:
+          name: SGCM.Web
+          path: publish/SGCM.Web
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verificar contenido del paquete
+        run: |
+          test -f publish/SGCM.Web/SGCM.Web.dll
+          test -f publish/SGCM.Web/SGCM.Web.runtimeconfig.json
+          echo "Paquete SGCM.Web verificado"
+          ls publish/SGCM.Web | head -n 20
+
+      - name: Empaquetar release
+        env:
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+        run: |
+          cd publish/SGCM.Web
+          zip -r "../../SGCM.Web-${RUN_NUMBER}.zip" .
+
+      - name: Publicar GitHub Release de Desarrollo
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          gh release create "desarrollo-${RUN_NUMBER}" "SGCM.Web-${RUN_NUMBER}.zip" \
+            --repo "${REPO}" \
+            --target "${HEAD_SHA}" \
+            --title "Desarrollo ${RUN_NUMBER}" \
+            --notes "Build ${RUN_NUMBER} de dev, commit ${HEAD_SHA}" \
+            --prerelease

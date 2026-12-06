@@ -1,5 +1,5 @@
 import { placeError } from '../../shared/forms/place-error';
-import { INSURER_FIELDS, SPECIALTY_FIELDS } from './admin-errors';
+import { DOCTOR_ACCOUNT_FIELDS, INSURER_FIELDS, SPECIALTY_FIELDS } from './admin-errors';
 
 const error = (code: string | null, status = 400) => ({ status, code, message: 'Mensaje de la API.' });
 
@@ -17,6 +17,12 @@ describe('placeError', () => {
     expect(placeError(error('Common.InvalidEmail'), INSURER_FIELDS).field).toBe('contactEmail');
     expect(placeError(error('InsuranceProvider.AddressTooLong'), INSURER_FIELDS).field).toBe('address');
     expect(placeError(error('InsuranceProvider.WebsiteInvalid'), INSURER_FIELDS).field).toBe('website');
+  });
+
+  it('ubica los errores del alta manual de médico en el campo del correo', () => {
+    expect(placeError(error('Common.InvalidEmail'), DOCTOR_ACCOUNT_FIELDS).field).toBe('email');
+    expect(placeError(error('User.EmailAlreadyInUse', 409), DOCTOR_ACCOUNT_FIELDS).field).toBe('email');
+    expect(placeError(error(null, 403), DOCTOR_ACCOUNT_FIELDS).field).toBeNull();
   });
 
   it('manda arriba del formulario lo que no se identifica por su code', () => {

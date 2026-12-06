@@ -5,7 +5,9 @@ using System.Text;
 using SGCM.Data.Application;
 using SGCM.Data.Application.Abstractions.Messaging;
 using SGCM.Data.Application.Identity.Commands.CreateAdministratorAccount;
+using SGCM.Data.Application.Identity.Commands.CreateAutomaticDoctorAccount;
 using SGCM.Data.Application.Identity.Commands.CreateDoctorAccount;
+using SGCM.Data.Domain.Common;
 using SGCM.Data.Domain.Common.ValueObjects;
 using SGCM.Data.Infrastructure;
 using SGCM.Data.Infrastructure.Persistence;
@@ -14,7 +16,8 @@ using Serilog.Core;
 namespace SGCM.Provisioning;
 
 /// <summary>
-/// Herramienta de administración para dar de alta cuentas de médico y de administrador. No se
+/// Herramienta de administración para dar de alta cuentas de médico y de administrador. Usa los
+/// mismos comandos que el panel del administrador de la web (SGCM.Web, api/doctor-accounts). No se
 /// despliega con la web: la ejecuta un administrador con acceso a la cadena de conexión, que se
 /// lee de los user-secrets (esta herramienta comparte el UserSecretsId de SGCM.Web) en desarrollo
 /// o de la variable de entorno ConnectionStrings__SgcmDatabase.
@@ -22,6 +25,7 @@ namespace SGCM.Provisioning;
 internal static class Program
 {
     private const string CreateDoctorVerb = "crear-medico";
+    private const string CreateAutomaticDoctorVerb = "crear-medico-automatico";
     private const string CreateAdministratorVerb = "crear-administrador";
     private const char PasswordMask = '*';
 
@@ -32,7 +36,13 @@ internal static class Program
 
     public static async Task<int> Main(string[] args)
     {
-        if (args.Length != 2 || (args[0] != CreateDoctorVerb && args[0] != CreateAdministratorVerb))
+        var isValid = args.Length switch
+        {
+            1 => args[0] == CreateAutomaticDoctorVerb,
+            2 => args[0] == CreateDoctorVerb || args[0] == CreateAdministratorVerb,
+            _ => false
+        };
+        if (!isValid)
         {
             PrintUsage();
             return UsageError;
@@ -56,9 +66,12 @@ internal static class Program
             return ConfigurationError;
         }
 
-        return args[0] == CreateDoctorVerb
-            ? await CreateDoctorAsync(provider, args[1])
-            : await CreateAdministratorAsync(provider, args[1]);
+        return args[0] switch
+        {
+            CreateAutomaticDoctorVerb => await CreateAutomaticDoctorAsync(provider),
+            CreateDoctorVerb => await CreateDoctorAsync(provider, args[1]),
+            _ => await CreateAdministratorAsync(provider, args[1])
+        };
     }
 
     private static ServiceProvider BuildServiceProvider()
@@ -90,6 +103,22 @@ internal static class Program
 
         var result = await handler.HandleAsync(new CreateDoctorAccountCommand(email), CancellationToken.None);
 
+        return PrintDoctorAccount(result);
+    }
+
+    private static async Task<int> CreateAutomaticDoctorAsync(ServiceProvider provider)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var handler = scope.ServiceProvider
+            .GetRequiredService<ICommandHandler<CreateAutomaticDoctorAccountCommand, CreateDoctorAccountResult>>();
+
+        var result = await handler.HandleAsync(new CreateAutomaticDoctorAccountCommand(), CancellationToken.None);
+
+        return PrintDoctorAccount(result);
+    }
+
+    private static int PrintDoctorAccount(Result<CreateDoctorAccountResult> result)
+    {
         if (result.IsFailure)
         {
             Console.Error.WriteLine($"No se creó la cuenta: {result.Error.Description} ({result.Error.Code})");
@@ -199,6 +228,7 @@ internal static class Program
     {
         Console.Error.WriteLine("Uso:");
         Console.Error.WriteLine($"  dotnet run --project SGCM.Provisioning -- {CreateDoctorVerb} <correo>");
+        Console.Error.WriteLine($"  dotnet run --project SGCM.Provisioning -- {CreateAutomaticDoctorVerb}");
         Console.Error.WriteLine($"  dotnet run --project SGCM.Provisioning -- {CreateAdministratorVerb} <correo>");
         Console.Error.WriteLine("  (la contraseña del administrador se pide por consola, nunca como argumento)");
     }

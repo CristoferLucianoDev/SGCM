@@ -26,6 +26,7 @@ export const NAV_BY_ROLE: Readonly<Record<UserRole, readonly NavItem[]>> = {
   ],
   Administrator: [
     { label: 'Especialidades', path: '/inicio', icon: 'i-tag' },
+    { label: 'Médicos', path: '/medicos', icon: 'i-user' },
     { label: 'Seguros', path: '/seguros', icon: 'i-shield' },
   ],
 };
