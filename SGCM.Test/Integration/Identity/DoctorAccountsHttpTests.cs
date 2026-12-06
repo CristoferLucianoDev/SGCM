@@ -64,6 +64,56 @@ public sealed class DoctorAccountsHttpTests(PostgresFixture database) : ApiInteg
     }
 
     [Fact]
+    public async Task Con_el_mayor_numero_ya_usado_la_alta_automatica_responde_409_con_el_error_de_agotamiento()
+    {
+        await SaveUserAsync(UserRole.Doctor, "medico999999999@sgcm.com.do", "Contrasena-Larga-1", mustChangePassword: true);
+        Authorize(UserRole.Administrator);
+
+        using var response = await Client.PostAsync(AutomaticUrl, content: null);
+
+        await response.ShouldHaveStatusAsync(HttpStatusCode.Conflict);
+        (await response.ReadErrorCodeAsync()).ShouldBe(UserErrors.AutomaticDoctorNumbersExhausted.Code);
+        (await FindUserAsync("medico1000000000@sgcm.com.do")).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Una_alta_manual_con_correo_automatico_y_altas_automaticas_simultaneas_nunca_repiten_correo()
+    {
+        Authorize(UserRole.Administrator);
+
+        var requests = Enumerable.Range(0, 4)
+            .Select(_ => Client.PostAsync(AutomaticUrl, content: null))
+            .Append(Client.PostAsJsonAsync(ManualUrl, new CreateDoctorAccountRequest("medico2@sgcm.com.do")))
+            .ToArray();
+        var responses = await Task.WhenAll(requests);
+
+        try
+        {
+            foreach (var response in responses)
+            {
+                response.StatusCode.ShouldBeOneOf(HttpStatusCode.Created, HttpStatusCode.Conflict);
+            }
+
+            var created = new List<string>();
+            foreach (var response in responses.Where(value => value.StatusCode == HttpStatusCode.Created))
+            {
+                created.Add((await response.Content.ReadFromJsonAsync<DoctorAccountResponse>())!.Email);
+            }
+
+            created.Distinct().Count().ShouldBe(created.Count);
+            // Las cuatro automáticas siempre se crean; la manual solo si ningún número 2 la precedió.
+            created.Count.ShouldBeGreaterThanOrEqualTo(4);
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+    }
+
+    [Fact]
     public async Task La_alta_manual_usa_el_correo_indicado_y_devuelve_una_contrasena_generada()
     {
         Authorize(UserRole.Administrator);

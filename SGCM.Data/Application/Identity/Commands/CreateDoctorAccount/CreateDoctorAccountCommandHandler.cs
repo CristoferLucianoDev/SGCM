@@ -28,6 +28,14 @@ internal sealed class CreateDoctorAccountCommandHandler(
             return emailResult.Error;
         }
 
+        // Un correo con la forma medicoN@sgcm.com.do compite con las altas automáticas por el mismo
+        // número: se serializa con ellas antes de comprobar si ya existe, para que ninguna quede con
+        // un correo que otra acaba de tomar.
+        if (AutomaticDoctorAccount.IsAutomaticEmail(emailResult.Value.Value))
+        {
+            await userRepository.LockAutomaticDoctorNumbersAsync(cancellationToken);
+        }
+
         // Cualquier cuenta con ese correo, pendiente, confirmada o inactiva, bloquea el alta.
         var existing = await userRepository.GetByEmailAsync(emailResult.Value, cancellationToken);
         if (existing is not null)

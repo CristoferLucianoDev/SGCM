@@ -58,13 +58,24 @@ public interface IUserRepository : IRepository<User>
     Task<User?> GetBySessionRefreshTokenHashForUpdateAsync(string refreshTokenHash, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Reserva el número del siguiente médico automático: el mayor número de los correos
-    /// <c>medicoN@sgcm.com.do</c> existentes más uno, o 1 si no hay ninguno. Antes toma un bloqueo
-    /// de la transacción, que se libera al terminar, para que dos altas simultáneas no reciban el
-    /// mismo número: la segunda espera a que la primera confirme y ya ve su cuenta.
+    /// Toma el bloqueo de la transacción que serializa las altas de cuentas de médico con correo
+    /// <c>medicoN@sgcm.com.do</c>, sean automáticas o manuales. Se libera al confirmar o revertir;
+    /// quien lo pide después espera a que la transacción anterior termine y ya ve su cuenta.
     /// </summary>
     /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns>El número que debe usar la cuenta nueva.</returns>
+    /// <exception cref="InvalidOperationException">Si no hay una transacción activa.</exception>
+    Task LockAutomaticDoctorNumbersAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reserva el número del siguiente médico automático: el mayor número de los correos
+    /// <c>medicoN@sgcm.com.do</c> existentes más uno, o 1 si no hay ninguno. Toma antes el bloqueo de
+    /// <see cref="LockAutomaticDoctorNumbersAsync"/>, que se mantiene hasta el fin de la transacción.
+    /// </summary>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>
+    /// El número que debe usar la cuenta nueva. Si el último número ya es <c>AutomaticDoctorAccount.MaxNumber</c>,
+    /// devuelve uno mayor y el llamador debe rechazar el alta.
+    /// </returns>
     /// <exception cref="InvalidOperationException">Si no hay una transacción activa.</exception>
     Task<int> ReserveNextAutomaticDoctorNumberAsync(CancellationToken cancellationToken);
 

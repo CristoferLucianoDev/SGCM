@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { ApiErrorService } from '../../../core/http/api-error.service';
 import { ToastService } from '../../../core/ui/toast.service';
@@ -34,7 +34,10 @@ export class DoctorAccountsPage {
 
   protected readonly modeOptions = MODE_OPTIONS;
   protected readonly mode = signal<DoctorAccountMode>('automatic');
-  protected readonly email = new FormControl('', { nonNullable: true, validators: EMAIL_VALIDATORS });
+  protected readonly form = new FormGroup({
+    email: new FormControl('', { nonNullable: true, validators: EMAIL_VALIDATORS }),
+  });
+  private readonly email = this.form.controls.email;
   protected readonly saving = signal(false);
   /** Cuenta recién creada, con su contraseña. Se descarta al crear otra o al cambiar de modalidad. */
   protected readonly created = signal<DoctorAccount | null>(null);
@@ -76,7 +79,9 @@ export class DoctorAccountsPage {
       }
       account = result;
     } catch (error: unknown) {
-      this.errors.show(this.apiErrors.from(error));
+      const apiError = this.apiErrors.from(error);
+      // En modo automático no hay campo de correo: sin código el error se muestra en el aviso superior.
+      this.errors.show(this.mode() === 'automatic' ? { ...apiError, code: null } : apiError);
       return;
     }
 

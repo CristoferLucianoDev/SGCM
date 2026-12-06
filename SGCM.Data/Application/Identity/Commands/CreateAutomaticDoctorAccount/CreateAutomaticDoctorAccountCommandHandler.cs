@@ -23,6 +23,10 @@ internal sealed class CreateAutomaticDoctorAccountCommandHandler(
         CancellationToken cancellationToken)
     {
         var number = await userRepository.ReserveNextAutomaticDoctorNumberAsync(cancellationToken);
+        if (number > AutomaticDoctorAccount.MaxNumber)
+        {
+            return UserErrors.AutomaticDoctorNumbersExhausted;
+        }
 
         var emailResult = Email.Create(AutomaticDoctorAccount.EmailFor(number));
         if (emailResult.IsFailure)

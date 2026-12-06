@@ -102,7 +102,7 @@ internal sealed class UserRepository(AppDbContext context) : IUserRepository
             .SingleOrDefaultAsync(user => user.Id == userId, cancellationToken);
     }
 
-    public async Task<int> ReserveNextAutomaticDoctorNumberAsync(CancellationToken cancellationToken)
+    public async Task LockAutomaticDoctorNumbersAsync(CancellationToken cancellationToken)
     {
         EnsureTransaction();
 
@@ -111,6 +111,11 @@ internal sealed class UserRepository(AppDbContext context) : IUserRepository
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock({AutomaticDoctorNumberLockKey})",
             cancellationToken);
+    }
+
+    public async Task<int> ReserveNextAutomaticDoctorNumberAsync(CancellationToken cancellationToken)
+    {
+        await LockAutomaticDoctorNumbersAsync(cancellationToken);
 
         // La consulta corre después del bloqueo, así que en READ COMMITTED ve la cuenta que acaba de
         // confirmar la transacción que lo tenía tomado.

@@ -22,14 +22,14 @@
       <div><button class="btn" type="button" (click)="reset()">Crear otra cuenta</button></div>
     </div>
   } @else {
-    <form class="form" (ngSubmit)="submit()" novalidate>
+    <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       @if (topError(); as message) {
         <div class="notice notice-error" role="alert">{{ message }}</div>
       }
       @if (mode() === 'manual') {
         <div class="field">
           <label for="d-email">Correo del médico</label>
-          <input class="input" id="d-email" type="email" autocomplete="off" [formControl]="email" [class.is-invalid]="emailError()" [attr.aria-invalid]="emailError() ? 'true' : null" [attr.aria-describedby]="emailError() ? 'd-email-err' : null">
+          <input class="input" id="d-email" type="email" autocomplete="off" formControlName="email" [class.is-invalid]="emailError()" [attr.aria-invalid]="emailError() ? 'true' : null" [attr.aria-describedby]="emailError() ? 'd-email-err' : null">
           @if (emailError(); as message) { <span class="error" id="d-email-err" role="alert">{{ message }}</span> }
         </div>
       }

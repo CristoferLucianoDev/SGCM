@@ -50,6 +50,28 @@ public sealed class CreateDoctorAccountCommandHandlerTests
     }
 
     [Fact]
+    public async Task Un_correo_con_la_forma_automatica_toma_el_bloqueo_de_la_numeracion_antes_de_comprobar_si_existe()
+    {
+        var result = await _handler.HandleAsync(
+            new CreateDoctorAccountCommand("Medico7@sgcm.com.do"), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        Received.InOrder(() =>
+        {
+            _userRepository.LockAutomaticDoctorNumbersAsync(Arg.Any<CancellationToken>());
+            _userRepository.GetByEmailAsync(Arg.Any<Email>(), Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
+    public async Task Un_correo_cualquiera_no_toma_el_bloqueo_de_la_numeracion()
+    {
+        await _handler.HandleAsync(new CreateDoctorAccountCommand(DoctorEmail), CancellationToken.None);
+
+        await _userRepository.DidNotReceive().LockAutomaticDoctorNumbersAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Un_correo_existente_responde_EmailAlreadyInUse_sin_crear_nada()
     {
         _userRepository

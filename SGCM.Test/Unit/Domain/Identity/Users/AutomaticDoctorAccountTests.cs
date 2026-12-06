@@ -21,7 +21,9 @@ public sealed class AutomaticDoctorAccountTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Un_numero_no_positivo_se_rechaza(int number)
+    [InlineData(AutomaticDoctorAccount.MaxNumber + 1)]
+    [InlineData(int.MaxValue)]
+    public void Un_numero_fuera_de_rango_se_rechaza(int number)
     {
         Should.Throw<ArgumentOutOfRangeException>(() => AutomaticDoctorAccount.EmailFor(number));
         Should.Throw<ArgumentOutOfRangeException>(() => AutomaticDoctorAccount.PasswordFor(number));
@@ -31,6 +33,7 @@ public sealed class AutomaticDoctorAccountTests
     [InlineData(1)]
     [InlineData(37)]
     [InlineData(123456789)]
+    [InlineData(AutomaticDoctorAccount.MaxNumber)]
     public void El_patron_reconoce_los_correos_generados_y_extrae_su_numero(int number)
     {
         var match = Regex.Match(AutomaticDoctorAccount.EmailFor(number), AutomaticDoctorAccount.EmailPattern);
@@ -49,6 +52,28 @@ public sealed class AutomaticDoctorAccountTests
     public void El_patron_ignora_los_correos_que_no_son_automaticos(string email)
     {
         Regex.IsMatch(email, AutomaticDoctorAccount.EmailPattern).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void El_mayor_numero_admitido_genera_un_correo_y_una_contrasena_validos()
+    {
+        AutomaticDoctorAccount.EmailFor(AutomaticDoctorAccount.MaxNumber).ShouldBe("medico999999999@sgcm.com.do");
+        AutomaticDoctorAccount.PasswordFor(AutomaticDoctorAccount.MaxNumber).ShouldBe("sgcm#999999999");
+        Password.Create(AutomaticDoctorAccount.PasswordFor(AutomaticDoctorAccount.MaxNumber)).IsSuccess.ShouldBeTrue();
+        // El número siguiente al mayor siempre cabe en un entero.
+        (AutomaticDoctorAccount.MaxNumber + 1).ShouldBeLessThan(int.MaxValue);
+    }
+
+    [Theory]
+    [InlineData("medico1@sgcm.com.do", true)]
+    [InlineData("medico999999999@sgcm.com.do", true)]
+    [InlineData("medico@sgcm.com.do", false)]
+    [InlineData("medico1000000000@sgcm.com.do", false)]
+    [InlineData("medico1@correo.com", false)]
+    [InlineData("xmedico1@sgcm.com.do", false)]
+    public void IsAutomaticEmail_reconoce_solo_los_correos_con_la_forma_automatica(string email, bool expected)
+    {
+        AutomaticDoctorAccount.IsAutomaticEmail(email).ShouldBe(expected);
     }
 
     [Fact]
