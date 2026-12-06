@@ -14,3 +14,9 @@ export const INSURER_FIELDS: FieldPatterns = [
   [/^InsuranceProvider\.Address/, 'address'],
   [/^InsuranceProvider\.Website/, 'website'],
 ];
+
+/** Errores del alta manual de médico: el correo inválido (`Common.InvalidEmail`) y el correo ya registrado (409). */
+export const DOCTOR_ACCOUNT_FIELDS: FieldPatterns = [
+  [/^Common\.InvalidEmail$/, 'email'],
+  [/^User\.EmailAlreadyInUse$/, 'email'],
+];

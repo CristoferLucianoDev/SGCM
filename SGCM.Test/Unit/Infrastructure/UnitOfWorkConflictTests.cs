@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SGCM.Data.Application.Abstractions.Persistence;
 using SGCM.Data.Domain.Common;
+using SGCM.Data.Domain.Identity.Users;
 using SGCM.Data.Domain.People.Doctors;
 using SGCM.Data.Domain.People.InsuranceProviders;
 using SGCM.Data.Domain.People.Patients;
@@ -212,6 +213,20 @@ public class UnitOfWorkConflictTests
 
         conflict.Error.ShouldBe(DoctorErrors.LicenseNumberAlreadyInUse);
         conflict.Error.Code.ShouldBe("Doctor.LicenseNumberAlreadyInUse");
+        conflict.Error.Type.ShouldBe(ErrorType.Conflict);
+        conflict.InnerException.ShouldBeSameAs(original);
+        conflict.InnerException!.InnerException.ShouldBeSameAs(postgres);
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_traduce_el_correo_de_usuario_duplicado_y_conserva_la_causa()
+    {
+        var postgres = CreatePostgresException("23505", "uq_user_email", "app", "user");
+        var original = new DbUpdateException("Conflicto de correo.", postgres);
+
+        var conflict = await Should.ThrowAsync<PersistenceConflictException>(() => SaveThrowingAsync(original));
+
+        conflict.Error.ShouldBe(UserErrors.EmailAlreadyInUse);
         conflict.Error.Type.ShouldBe(ErrorType.Conflict);
         conflict.InnerException.ShouldBeSameAs(original);
         conflict.InnerException!.InnerException.ShouldBeSameAs(postgres);

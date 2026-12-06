@@ -66,6 +66,14 @@ public static class UserErrors
     );
 
     /// <summary>
+    /// Ya se usó el último número disponible de las cuentas de médico automáticas.
+    /// </summary>
+    public static readonly Error AutomaticDoctorNumbersExhausted = Error.Conflict(
+        code: "User.AutomaticDoctorNumbersExhausted",
+        description: "Ya no quedan números disponibles para cuentas de médico automáticas. Crea la cuenta de forma manual."
+    );
+
+    /// <summary>
     /// La cuenta está desactivada y no admite la operación.
     /// </summary>
     public static readonly Error AccountInactive = Error.Forbidden(
